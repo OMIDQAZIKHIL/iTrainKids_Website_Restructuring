@@ -10,7 +10,8 @@
       "PowerShell(& \"C:\\\\Program Files\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe\" \"http://localhost:3000\")",
       "PowerShell(cd \"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\iTrainkids-Website-main\"; $env:PORT=3000; $env:BROWSER=\"none\"; npx react-scripts start)",
       "WebFetch(domain:unsplash.com)",
-      "PowerShell(winget install --id Git.Git -e --source winget --accept-source-agreements --accept-package-agreements)"
+      "PowerShell(winget install --id Git.Git -e --source winget --accept-source-agreements --accept-package-agreements)",
+      "PowerShell(Start-Process powershell -ArgumentList '-NoProfile -Command cd \\\\\"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\FrontEnd\\\\\"; npm start' -WindowStyle Normal)"
     ]
   }
 }
