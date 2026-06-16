@@ -2,7 +2,8 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, GraduationCap, BookOpen, Calendar, Mail,
-  Building2, Newspaper, MapPin, Settings, LogOut, ChevronLeft, ChevronRight,
+  Building2, Newspaper, MapPin, Settings, LogOut,
+  ChevronLeft, ChevronRight, Image,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -18,16 +19,22 @@ const GROUPS = [
     items: [
       { to: '/admin/enrollments', icon: GraduationCap, label: 'Enrollments', soon: true },
       { to: '/admin/courses',     icon: BookOpen,       label: 'Courses',     soon: true },
-      { to: '/admin/events',      icon: Calendar,       label: 'Events',      soon: true },
+      { to: '/admin/events',      icon: Calendar,       label: 'Events'      },
       { to: '/admin/contacts',    icon: Mail,           label: 'Contacts',    soon: true },
+    ],
+  },
+  {
+    label: 'Content',
+    items: [
+      { to: '/admin/news',  icon: Newspaper, label: 'News & Blog'    },
+      { to: '/admin/media', icon: Image,     label: 'Media Library' },
     ],
   },
   {
     label: 'Business',
     items: [
-      { to: '/admin/franchise', icon: Building2,  label: 'Franchise',   soon: true },
-      { to: '/admin/locations', icon: MapPin,      label: 'Locations',   soon: true },
-      { to: '/admin/news',      icon: Newspaper,   label: 'News & Blog', soon: true },
+      { to: '/admin/franchise', icon: Building2, label: 'Franchise', soon: true },
+      { to: '/admin/locations', icon: MapPin,    label: 'Locations', soon: true },
     ],
   },
   {

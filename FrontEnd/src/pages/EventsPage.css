@@ -331,3 +331,168 @@
   .ev-corp-cta   { flex-direction: column; align-items: flex-start; }
   .ev-bottom-inner { flex-direction: column; align-items: flex-start; }
 }
+
+/* ═══════════════════════════════════════════════════════
+   DYNAMIC CMS EVENTS SECTION
+   ═══════════════════════════════════════════════════════ */
+
+.ev-upcoming-section { background: #f0f5ff !important; }
+
+/* Loading / error / empty states */
+.cmsev-loading {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 60px 0; color: #7390b0; font-size: 15px;
+}
+.cmsev-spin { animation: cmsev-rotate 1s linear infinite; }
+@keyframes cmsev-rotate { to { transform: rotate(360deg); } }
+
+.cmsev-error {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,0,98,0.07); color: #ff0062;
+  border: 1px solid rgba(255,0,98,0.18); border-radius: 12px;
+  padding: 16px 20px; font-size: 14px; font-weight: 600;
+}
+.cmsev-empty {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px; padding: 60px 20px; text-align: center;
+  color: #7390b0; font-size: 15px;
+}
+.cmsev-empty svg { opacity: 0.25; }
+
+/* Event cards grid */
+.cmsev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 28px;
+  margin-top: 8px;
+}
+
+/* Individual event card */
+.cmsev-card {
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,55,122,0.07), 0 8px 28px rgba(0,55,122,0.06);
+  border: 1px solid rgba(0,55,122,0.08);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+.cmsev-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 32px rgba(0,55,122,0.14), 0 2px 8px rgba(0,55,122,0.08);
+}
+.cmsev-card.featured {
+  border-color: rgba(10,85,197,0.25);
+  box-shadow: 0 2px 8px rgba(10,85,197,0.1), 0 8px 32px rgba(10,85,197,0.1);
+}
+
+/* Banner */
+.cmsev-banner {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #e8f0ff 0%, #dce8ff 100%);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cmsev-banner img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.cmsev-card:hover .cmsev-banner img { transform: scale(1.03); }
+.cmsev-banner-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  color: #0a55c5; opacity: 0.25;
+}
+.cmsev-featured-tag {
+  position: absolute; top: 12px; left: 12px;
+  background: rgba(10,85,197,0.92);
+  color: #fff;
+  font-size: 11px; font-weight: 800;
+  padding: 4px 12px; border-radius: 20px;
+  backdrop-filter: blur(4px);
+}
+
+/* Card body */
+.cmsev-body {
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 14px;
+  flex: 1;
+}
+.cmsev-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #00377a;
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* Meta row */
+.cmsev-meta {
+  display: flex; flex-direction: column; gap: 7px;
+}
+.cmsev-meta-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: #3d5577;
+}
+.cmsev-meta-item svg { color: #0a55c5; flex-shrink: 0; }
+
+/* Description */
+.cmsev-desc { font-size: 14px; color: #5a7296; line-height: 1.7; }
+.cmsev-expand {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: none; border: none; cursor: pointer;
+  color: #0a55c5; font-size: 13px; font-weight: 600; padding: 4px 0;
+  margin-top: 4px;
+}
+
+/* Gallery strip */
+.cmsev-gallery {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.cmsev-gallery-thumb {
+  position: relative;
+  width: 64px; height: 64px; border-radius: 8px; overflow: hidden;
+  flex-shrink: 0;
+  background: #e8f0ff;
+}
+.cmsev-gallery-thumb img {
+  width: 100%; height: 100%; object-fit: cover;
+}
+.cmsev-gallery-more {
+  position: absolute; inset: 0;
+  background: rgba(0,55,122,0.65);
+  color: #fff; font-size: 13px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Action button */
+.cmsev-actions { margin-top: auto; padding-top: 8px; }
+.cmsev-reg-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: linear-gradient(135deg, #0a55c5 0%, #0847a8 100%);
+  color: #fff;
+  padding: 11px 22px; border-radius: 10px;
+  font-size: 14px; font-weight: 700;
+  text-decoration: none; border: none; cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 4px 14px rgba(10,85,197,0.3);
+  width: 100%; justify-content: center;
+}
+.cmsev-reg-btn:hover {
+  background: linear-gradient(135deg, #0847a8 0%, #063a8f 100%);
+  box-shadow: 0 6px 20px rgba(10,85,197,0.4);
+  transform: translateY(-1px);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .cmsev-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+}
+@media (max-width: 600px) {
+  .cmsev-grid { grid-template-columns: 1fr; gap: 16px; }
+  .cmsev-body { padding: 18px; }
+  .cmsev-title { font-size: 16px; }
+}

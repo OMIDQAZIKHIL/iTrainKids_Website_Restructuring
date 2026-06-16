@@ -1,11 +1,34 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Download, MessageCircle, ChevronRight } from 'lucide-react';
+import {
+  ArrowLeft, Download, MessageCircle, ChevronRight,
+  Calendar, MapPin, Clock, Users, ExternalLink, ChevronDown,
+  Loader, AlertCircle,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import './EventsPage.css';
 
-/* ── YouTube embed helper ── */
+const API_BASE = 'http://localhost:5000';
+
+/* ── Helpers ─────────────────────────────────────────────────── */
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function formatTime(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':');
+  const hr = parseInt(h, 10);
+  return `${hr > 12 ? hr - 12 : hr || 12}:${m} ${hr >= 12 ? 'PM' : 'AM'}`;
+}
+function stripHtml(html) {
+  if (!html) return '';
+  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/* ── YouTube embed ───────────────────────────────────────────── */
 function YTVideo({ id, title }) {
   return (
     <div className="ev-video-wrap">
@@ -19,7 +42,7 @@ function YTVideo({ id, title }) {
   );
 }
 
-/* ── Section header ── */
+/* ── Section header ──────────────────────────────────────────── */
 function SectionHead({ eyebrow, title, sub, color }) {
   return (
     <div className="ev-sec-head" style={{ '--sh': color }}>
@@ -30,7 +53,121 @@ function SectionHead({ eyebrow, title, sub, color }) {
   );
 }
 
+/* ── CMS Event card ──────────────────────────────────────────── */
+function EventCard({ event }) {
+  const [expanded, setExpanded] = useState(false);
+  const excerpt = stripHtml(event.description).slice(0, 180);
+  const hasMore = stripHtml(event.description).length > 180;
+  const fullText = stripHtml(event.description);
+
+  return (
+    <div className={`cmsev-card${event.featured ? ' featured' : ''}`}>
+      {/* Banner */}
+      <div className="cmsev-banner">
+        {event.banner ? (
+          <img src={`${API_BASE}${event.banner}`} alt={event.title} loading="lazy" />
+        ) : (
+          <div className="cmsev-banner-placeholder">
+            <Calendar size={36} />
+          </div>
+        )}
+        {event.featured && <span className="cmsev-featured-tag">⭐ Featured</span>}
+      </div>
+
+      {/* Body */}
+      <div className="cmsev-body">
+        <h3 className="cmsev-title">{event.title}</h3>
+
+        <div className="cmsev-meta">
+          <div className="cmsev-meta-item">
+            <Calendar size={14} />
+            <span>{formatDate(event.date)}</span>
+          </div>
+          {(event.time || event.endTime) && (
+            <div className="cmsev-meta-item">
+              <Clock size={14} />
+              <span>
+                {formatTime(event.time)}{event.endTime ? ` – ${formatTime(event.endTime)}` : ''}
+              </span>
+            </div>
+          )}
+          {event.venue && (
+            <div className="cmsev-meta-item">
+              <MapPin size={14} />
+              <span>{event.venue}</span>
+            </div>
+          )}
+          {event.capacity > 0 && (
+            <div className="cmsev-meta-item">
+              <Users size={14} />
+              <span>{event.registered ?? 0} / {event.capacity} spots</span>
+            </div>
+          )}
+        </div>
+
+        {/* Description */}
+        {event.description && (
+          <div className="cmsev-desc">
+            <p>{expanded ? fullText : excerpt}{!expanded && hasMore ? '…' : ''}</p>
+            {hasMore && (
+              <button className="cmsev-expand" onClick={() => setExpanded(v => !v)}>
+                {expanded ? 'Show less' : 'Read more'} <ChevronDown size={13} style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Gallery thumbnails */}
+        {event.gallery?.length > 0 && (
+          <div className="cmsev-gallery">
+            {event.gallery.slice(0, 4).map((url, i) => (
+              <div key={i} className="cmsev-gallery-thumb">
+                <img src={`${API_BASE}${url}`} alt="" loading="lazy" />
+                {i === 3 && event.gallery.length > 4 && (
+                  <div className="cmsev-gallery-more">+{event.gallery.length - 4}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="cmsev-actions">
+          {event.registrationLink ? (
+            <a
+              href={event.registrationLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cmsev-reg-btn"
+            >
+              Register Now <ExternalLink size={13} />
+            </a>
+          ) : (
+            <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="cmsev-reg-btn">
+              <MessageCircle size={14} /> Enquire on WhatsApp
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════ */
 export default function EventsPage() {
+  const [cmsEvents, setCmsEvents] = useState([]);
+  const [loadingCms, setLoadingCms] = useState(true);
+  const [cmsError,  setCmsError]  = useState('');
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    fetch(`${API_BASE}/api/events`)
+      .then(r => r.json())
+      .then(d => { if (d.success) setCmsEvents(d.data || []); })
+      .catch(() => setCmsError('Could not load upcoming events.'))
+      .finally(() => setLoadingCms(false));
+  }, []);
+
   return (
     <div className="ev-page">
       <Navbar />
@@ -60,12 +197,47 @@ export default function EventsPage() {
         </div>
       </section>
 
+      {/* ══ UPCOMING EVENTS (Dynamic CMS) ═══════════════════════ */}
+      <section className="ev-section ev-section--light ev-upcoming-section">
+        <div className="wrap">
+          <SectionHead
+            eyebrow="Live from Admin"
+            title="Upcoming Events &amp; Programmes"
+            sub="Book your spot at our latest events — updated in real time by our team."
+            color="#0a55c5"
+          />
+
+          {loadingCms ? (
+            <div className="cmsev-loading">
+              <Loader size={28} className="cmsev-spin" />
+              <p>Loading events…</p>
+            </div>
+          ) : cmsError ? (
+            <div className="cmsev-error">
+              <AlertCircle size={18} /> {cmsError}
+            </div>
+          ) : cmsEvents.length === 0 ? (
+            <div className="cmsev-empty">
+              <Calendar size={44} />
+              <p>No upcoming events at the moment. Check back soon!</p>
+              <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="btn ev-btn-blue" style={{ marginTop: 16 }}>
+                <MessageCircle size={14} /> Get Notified on WhatsApp
+              </a>
+            </div>
+          ) : (
+            <div className="cmsev-grid">
+              {cmsEvents.map(ev => <EventCard key={ev.id} event={ev} />)}
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* ══ SECTION 1 — Competitions / Hackathons ══ */}
-      <section className="ev-section ev-section--light">
+      <section className="ev-section ev-section--dark-alt">
         <div className="wrap">
           <SectionHead
             eyebrow="Section 01"
-            title="Competitions & Hackathons"
+            title="Competitions &amp; Hackathons"
             sub="Watch our young coders compete, create, and innovate on the national and international stage."
             color="#0a55c5"
           />
@@ -92,12 +264,10 @@ export default function EventsPage() {
               </div>
             </div>
             <div className="ev-cta-actions">
-              <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer"
-                className="btn ev-btn-dl">
+              <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="btn ev-btn-dl">
                 <Download size={16} /> Download Booklet
               </a>
-              <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer"
-                className="btn ev-btn-wa">
+              <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="btn ev-btn-wa">
                 <MessageCircle size={15} /> WhatsApp Us
               </a>
             </div>
@@ -106,11 +276,11 @@ export default function EventsPage() {
       </section>
 
       {/* ══ SECTION 3 — Competition Preparation / Holiday Bootcamp ══ */}
-      <section className="ev-section ev-section--dark-alt">
+      <section className="ev-section ev-section--light">
         <div className="wrap">
           <SectionHead
             eyebrow="Section 03"
-            title="Competition Preparation & Holiday Bootcamp"
+            title="Competition Preparation &amp; Holiday Bootcamp"
             sub="Intensive preparation sessions to sharpen skills and build confidence before the big day."
             color="#ff0062"
           />
@@ -122,12 +292,12 @@ export default function EventsPage() {
         </div>
       </section>
 
-      {/* ══ SECTION 4 — Bootcamp & Free Trial (images) ══ */}
-      <section className="ev-section ev-section--light">
+      {/* ══ SECTION 4 — Bootcamp & Free Trial ══ */}
+      <section className="ev-section ev-section--dark-alt">
         <div className="wrap">
           <SectionHead
             eyebrow="Section 04"
-            title="Bootcamp & Free Trial"
+            title="Bootcamp &amp; Free Trial"
             sub="Hands-on bootcamps and free trial sessions where children get a taste of real iTrainKids learning."
             color="#ffc700"
           />
@@ -139,16 +309,13 @@ export default function EventsPage() {
             ].map((item, i) => (
               <div key={i} className="ev-img-card">
                 <img src={`/${item.file}`} alt={`iTrainKids ${item.tag}`} />
-                <div className="ev-img-overlay">
-                  <span className="ev-img-tag">{item.tag}</span>
-                </div>
+                <div className="ev-img-overlay"><span className="ev-img-tag">{item.tag}</span></div>
               </div>
             ))}
           </div>
           <div className="ev-bootcamp-cta">
             <p>Interested in our next bootcamp or free trial session?</p>
-            <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer"
-              className="btn ev-btn-yellow">
+            <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="btn ev-btn-yellow">
               <MessageCircle size={15} /> Register Your Interest
             </a>
           </div>
@@ -156,7 +323,7 @@ export default function EventsPage() {
       </section>
 
       {/* ══ SECTION 5 — Digital Maker Fair ══ */}
-      <section className="ev-section ev-section--dark-alt">
+      <section className="ev-section ev-section--light">
         <div className="wrap">
           <SectionHead
             eyebrow="Section 05"
@@ -173,7 +340,7 @@ export default function EventsPage() {
       </section>
 
       {/* ══ SECTION 6 — Corporate Employee Wellbeing ══ */}
-      <section className="ev-section ev-section--light">
+      <section className="ev-section ev-section--dark-alt">
         <div className="wrap">
           <SectionHead
             eyebrow="Section 06"
@@ -218,8 +385,7 @@ export default function EventsPage() {
               <span className="ev-csr-badge ev-csr-badge--blue">National Library Malaysia</span>
               <span className="ev-csr-badge ev-csr-badge--pink">Free Coding Education</span>
             </div>
-            <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer"
-              className="btn ev-btn-green">
+            <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="btn ev-btn-green">
               <MessageCircle size={15} /> Partner with Us
             </a>
           </div>
@@ -244,8 +410,7 @@ export default function EventsPage() {
             <Link to="/contact" className="btn ev-btn-yellow">
               Contact Us <ChevronRight size={15} />
             </Link>
-            <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer"
-              className="btn ev-btn-wa">
+            <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="btn ev-btn-wa">
               <MessageCircle size={15} /> WhatsApp
             </a>
           </div>

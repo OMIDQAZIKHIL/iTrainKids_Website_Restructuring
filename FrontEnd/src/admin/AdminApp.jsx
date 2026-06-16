@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import ProtectedRoute         from './components/ProtectedRoute';
-import Sidebar                from './components/Sidebar';
-import TopBar                 from './components/TopBar';
-import LoginPage              from './pages/LoginPage';
-import ForgotPasswordPage     from './pages/ForgotPasswordPage';
-import ResetPasswordPage      from './pages/ResetPasswordPage';
-import DashboardPage          from './pages/DashboardPage';
+import ProtectedRoute       from './components/ProtectedRoute';
+import Sidebar              from './components/Sidebar';
+import TopBar               from './components/TopBar';
+import LoginPage            from './pages/LoginPage';
+import ForgotPasswordPage   from './pages/ForgotPasswordPage';
+import ResetPasswordPage    from './pages/ResetPasswordPage';
+import DashboardPage        from './pages/DashboardPage';
+import EventsPage           from './pages/EventsPage';
+import EventFormPage        from './pages/EventFormPage';
+import NewsPage             from './pages/NewsPage';
+import NewsEditorPage       from './pages/NewsEditorPage';
+import MediaLibraryPage     from './pages/MediaLibraryPage';
 import './admin.css';
 
 function AdminLayout() {
@@ -18,14 +23,12 @@ function AdminLayout() {
   return (
     <div className="admin-root admin-layout">
 
-      {/* Sidebar */}
       <Sidebar
         collapsed={collapsed}
         onToggle={() => { setCollapsed(v => !v); setMobileOpen(false); }}
         className={mobileOpen ? 'mobile-open' : ''}
       />
 
-      {/* Mobile overlay */}
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
@@ -38,18 +41,23 @@ function AdminLayout() {
         />
       )}
 
-      {/* Main */}
       <div className={`admin-main${collapsed ? ' collapsed' : ''}`}>
         <TopBar onMobileMenu={() => setMobileOpen(v => !v)} />
         <main className="admin-content">
           <Routes>
-            <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="*"         element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard"       element={<DashboardPage />} />
+            <Route path="events"          element={<EventsPage />} />
+            <Route path="events/new"      element={<EventFormPage />} />
+            <Route path="events/:id/edit" element={<EventFormPage />} />
+            <Route path="news"            element={<NewsPage />} />
+            <Route path="news/new"        element={<NewsEditorPage />} />
+            <Route path="news/:id/edit"   element={<NewsEditorPage />} />
+            <Route path="media"           element={<MediaLibraryPage />} />
+            <Route path="*"               element={<Navigate to="dashboard" replace />} />
           </Routes>
         </main>
       </div>
 
-      {/* Session timeout warning */}
       {showTimeout && (
         <div className="timeout-overlay">
           <div className="timeout-modal">

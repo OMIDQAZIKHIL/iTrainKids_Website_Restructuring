@@ -7,18 +7,30 @@ const TITLES = {
   '/admin/dashboard':   { title: 'Dashboard',          sub: 'Welcome back — here\'s what\'s happening today' },
   '/admin/enrollments': { title: 'Enrollments',         sub: 'Manage student enrollments' },
   '/admin/courses':     { title: 'Courses',             sub: 'Manage all course programmes' },
-  '/admin/events':      { title: 'Events',              sub: 'Upcoming events & bootcamps' },
+  '/admin/events':      { title: 'Events',              sub: 'Upcoming events, bootcamps &amp; workshops' },
+  '/admin/events/new':  { title: 'New Event',           sub: 'Create a new event' },
   '/admin/contacts':    { title: 'Contact Requests',    sub: 'Manage inbound contact submissions' },
   '/admin/franchise':   { title: 'Franchise',           sub: 'Franchise network & inquiries' },
-  '/admin/news':        { title: 'News & Blog',         sub: 'Publish and manage content' },
+  '/admin/news':        { title: 'News & Blog',         sub: 'Create and publish content' },
+  '/admin/news/new':    { title: 'New Post',            sub: 'Write a new blog post or news article' },
+  '/admin/media':       { title: 'Media Library',       sub: 'Manage images, videos, PDFs and documents' },
   '/admin/locations':   { title: 'Locations',           sub: 'Manage branch locations' },
   '/admin/settings':    { title: 'Settings',            sub: 'Account and system settings' },
 };
 
+function getTitle(pathname) {
+  if (TITLES[pathname]) return TITLES[pathname];
+  if (pathname.includes('/events/') && pathname.endsWith('/edit'))
+    return { title: 'Edit Event',  sub: 'Update event details' };
+  if (pathname.includes('/news/')   && pathname.endsWith('/edit'))
+    return { title: 'Edit Post',   sub: 'Update post content' };
+  return { title: 'Admin Panel', sub: '' };
+}
+
 export default function TopBar({ onMobileMenu }) {
   const { pathname } = useLocation();
   const { admin }    = useAuth();
-  const page = TITLES[pathname] || { title: 'Admin Panel', sub: '' };
+  const page = getTitle(pathname);
 
   const date = new Date().toLocaleDateString('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',

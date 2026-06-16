@@ -1,0 +1,17 @@
+const router  = require('express').Router();
+const auth    = require('../../middleware/adminAuth');
+const { upload } = require('../../middleware/upload');
+const ctrl    = require('../../controllers/admin/eventsController');
+
+router.use(auth);
+
+router.get   ('/',                     ctrl.list);
+router.get   ('/:id',                  ctrl.getOne);
+router.post  ('/',   upload.single('banner'), ctrl.create);
+router.put   ('/:id', upload.single('banner'), ctrl.update);
+router.post  ('/:id/gallery', upload.array('images', 20), ctrl.addGallery);
+router.delete('/:id/gallery',          ctrl.removeGalleryImage);
+router.patch ('/:id/status',           ctrl.setStatus);
+router.delete('/:id',                  ctrl.deleteEvent);
+
+module.exports = router;
