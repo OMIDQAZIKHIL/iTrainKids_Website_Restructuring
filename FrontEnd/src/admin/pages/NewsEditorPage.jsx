@@ -55,7 +55,7 @@ export default function NewsEditorPage() {
     if (!isEdit) return;
     adminApi.get(`/news/${id}`)
       .then(res => {
-        const p = res.data.data;
+        const p = res.data;
         setForm({
           title:           p.title           || '',
           slug:            p.slug            || '',
@@ -127,10 +127,10 @@ export default function NewsEditorPage() {
         setAutoSaved(new Date().toLocaleTimeString());
       } else {
         const res = await adminApi.post('/news', payload);
-        navigate(`/admin/news/${res.data.data.id}/edit`, { replace: true });
+        navigate(`/admin/news/${res.data.id}/edit`, { replace: true });
       }
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to save post.');
+      setError(err?.message || 'Failed to save post.');
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,5 @@
 const { verifyAccessToken } = require('../utils/jwt');
-const { admins } = require('../admin/store');
+const db = require('../config/db');
 
 const adminAuth = (req, res, next) => {
   try {
@@ -9,13 +9,25 @@ const adminAuth = (req, res, next) => {
     }
 
     const decoded = verifyAccessToken(authHeader.split(' ')[1]);
-    const admin   = admins.find(a => a.id === decoded.id && a.isActive);
+    const user    = db.prepare(
+      `SELECT u.id, u.email, u.first_name, u.last_name, u.status,
+              r.name AS role
+       FROM users u
+       LEFT JOIN user_roles ur ON ur.user_id = u.id
+       LEFT JOIN roles r       ON r.id = ur.role_id
+       WHERE u.id = ? AND u.status = 'active' AND u.deleted_at IS NULL`
+    ).get(decoded.id);
 
-    if (!admin) {
+    if (!user) {
       return res.status(401).json({ success: false, message: 'Admin account not found or inactive.' });
     }
 
-    req.admin = { id: admin.id, email: admin.email, name: admin.name, role: admin.role };
+    req.admin = {
+      id:    user.id,
+      email: user.email,
+      name:  `${user.first_name} ${user.last_name}`.trim(),
+      role:  user.role || 'admin',
+    };
     next();
   } catch (err) {
     const code = err.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN';

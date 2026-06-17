@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Save, Globe, Image as ImageIcon,
   Plus, X, ExternalLink, Star, Upload, Trash2,
+  Paperclip, FileText, Download, File,
 } from 'lucide-react';
 import adminApi from '../utils/adminApi';
 import RichTextEditor   from '../components/cms/RichTextEditor';
@@ -16,43 +17,66 @@ const EMPTY = {
 
 const API_BASE = 'http://localhost:5000';
 
+const ACCEPTED = 'image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt';
+
+function formatBytes(n) {
+  if (!n) return '0 B';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function AttachIcon({ mime }) {
+  if (!mime) return <File size={15} />;
+  if (mime.startsWith('image/')) return <ImageIcon size={15} style={{ color: '#a5b4fc' }} />;
+  if (mime.startsWith('video/')) return <File size={15} style={{ color: '#f59e0b' }} />;
+  if (mime === 'application/pdf') return <FileText size={15} style={{ color: '#f87171' }} />;
+  return <FileText size={15} style={{ color: '#94a3b8' }} />;
+}
+
 export default function EventFormPage() {
   const { id }   = useParams();
   const navigate = useNavigate();
   const isEdit   = Boolean(id);
 
-  const [form,         setForm]         = useState(EMPTY);
-  const [banner,       setBanner]       = useState(null);   // { url: '/uploads/...' }
-  const [gallery,      setGallery]      = useState([]);     // string[] of URLs
-  const [loading,      setLoading]      = useState(isEdit);
-  const [saving,       setSaving]       = useState(false);
-  const [error,        setError]        = useState('');
-  const [success,      setSuccess]      = useState('');
-  const [showBanner,   setShowBanner]   = useState(false);
-  const [showGallery,  setShowGallery]  = useState(false);
-  const [bannerUpload, setBannerUpload] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [form,             setForm]             = useState(EMPTY);
+  const [banner,           setBanner]           = useState(null);
+  const [gallery,          setGallery]          = useState([]);
+  const [attachments,      setAttachments]      = useState([]);      // saved in DB
+  const [pendingFiles,     setPendingFiles]     = useState([]);      // queued for new events
+  const [loading,          setLoading]          = useState(isEdit);
+  const [saving,           setSaving]           = useState(false);
+  const [attachUploading,  setAttachUploading]  = useState(false);
+  const [error,            setError]            = useState('');
+  const [success,          setSuccess]          = useState('');
+  const [showBanner,       setShowBanner]       = useState(false);
+  const [showGallery,      setShowGallery]      = useState(false);
+  const [bannerUpload,     setBannerUpload]     = useState(false);
+  const [deleteConfirm,    setDeleteConfirm]    = useState(false);
   const bannerInputRef = useRef(null);
+  const attachInputRef = useRef(null);
 
+  /* ─── Load event (edit mode) ─── */
   useEffect(() => {
     if (!isEdit) return;
     adminApi.get(`/events/${id}`)
       .then(res => {
-        const ev = res.data.data;
+        const ev = res.data;
         setForm({
           title:            ev.title            || '',
           description:      ev.description      || '',
-          date:             ev.date             || '',
-          time:             ev.time             || '',
-          endTime:          ev.endTime          || '',
-          venue:            ev.venue            || '',
-          registrationLink: ev.registrationLink || '',
+          date:             ev.event_date       || ev.date || '',
+          time:             ev.start_time       || ev.time || '',
+          endTime:          ev.end_time         || ev.endTime || '',
+          venue:            ev.venue_name       || ev.venue || '',
+          registrationLink: ev.registration_link || ev.registrationLink || '',
           status:           ev.status           || 'draft',
-          featured:         ev.featured         || false,
+          featured:         ev.is_featured      ? true : (ev.featured || false),
           capacity:         ev.capacity         || '',
         });
-        if (ev.banner)  setBanner({ url: ev.banner });
-        if (ev.gallery) setGallery(ev.gallery);
+        if (ev.banner_url || ev.banner) setBanner({ url: ev.banner_url || ev.banner });
+        if (ev.gallery)     setGallery(ev.gallery);
+        if (ev.attachments) setAttachments(ev.attachments);
       })
       .catch(() => setError('Failed to load event.'))
       .finally(() => setLoading(false));
@@ -60,7 +84,7 @@ export default function EventFormPage() {
 
   const set = (key, val) => setForm(p => ({ ...p, [key]: val }));
 
-  /* ─── Direct file upload for banner ─── */
+  /* ─── Banner upload ─── */
   const handleBannerFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -71,16 +95,69 @@ export default function EventFormPage() {
       fd.append('file', file);
       fd.append('folder', 'events');
       const res = await adminApi.post('/media', fd);
-      setBanner({ url: res.data.data.url });
+      setBanner({ url: res.data.url });
     } catch {
-      setError('Banner upload failed. Check file type (image only).');
+      setError('Banner upload failed — check file type (images only).');
     } finally {
       setBannerUpload(false);
       if (bannerInputRef.current) bannerInputRef.current.value = '';
     }
   };
 
-  /* ─── Delete handler ─── */
+  /* ─── Attachment file picker ─── */
+  const handleAttachFiles = useCallback(async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    if (attachInputRef.current) attachInputRef.current.value = '';
+
+    if (!isEdit) {
+      // Queue for upload after event creation
+      setPendingFiles(prev => [...prev, ...files]);
+      return;
+    }
+
+    // Edit mode: upload immediately
+    setAttachUploading(true);
+    setError('');
+    const uploaded = [];
+    for (const file of files) {
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await adminApi.post(`/events/${id}/attachments`, fd);
+        uploaded.push(res.data);
+      } catch (err) {
+        setError(`Failed to upload "${file.name}": ${err?.message || 'unknown error'}`);
+      }
+    }
+    if (uploaded.length) setAttachments(prev => [...prev, ...uploaded]);
+    setAttachUploading(false);
+  }, [id, isEdit]);
+
+  const removePending = (idx) =>
+    setPendingFiles(prev => prev.filter((_, i) => i !== idx));
+
+  const handleDeleteAttachment = async (attId) => {
+    try {
+      await adminApi.delete(`/events/${id}/attachments/${attId}`);
+      setAttachments(prev => prev.filter(a => a.id !== attId));
+    } catch {
+      setError('Failed to delete attachment.');
+    }
+  };
+
+  /* ─── Upload pending files after create ─── */
+  const uploadPendingFiles = async (eventId) => {
+    for (const file of pendingFiles) {
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        await adminApi.post(`/events/${eventId}/attachments`, fd);
+      } catch { /* non-blocking — event already saved */ }
+    }
+  };
+
+  /* ─── Delete event ─── */
   const handleDelete = async () => {
     try {
       await adminApi.delete(`/events/${id}`);
@@ -91,7 +168,7 @@ export default function EventFormPage() {
     }
   };
 
-  /* ─── Save handler ─── */
+  /* ─── Save ─── */
   const handleSubmit = async (e, statusOverride) => {
     if (e) e.preventDefault();
     if (!form.title || !form.date) { setError('Title and date are required.'); return; }
@@ -103,10 +180,8 @@ export default function EventFormPage() {
         status:   statusOverride || form.status,
         capacity: form.capacity || 0,
         featured: form.featured ? 'true' : 'false',
-        // Always send banner URL (fix: was incorrectly filtered out before)
-        banner:  banner?.url || '',
-        // Send gallery as JSON string so multer/express.json can parse it
-        gallery: JSON.stringify(gallery),
+        banner:   banner?.url || '',
+        gallery:  JSON.stringify(gallery),
       };
 
       if (isEdit) {
@@ -114,14 +189,15 @@ export default function EventFormPage() {
         if (statusOverride) setForm(p => ({ ...p, status: statusOverride }));
         setSuccess('Event saved successfully!');
       } else {
-        const res = await adminApi.post('/events', payload);
-        const newId = res.data.data.id;
-        setSuccess('Event created! Redirecting to edit…');
+        const res   = await adminApi.post('/events', payload);
+        const newId = res.data.id;
+        if (pendingFiles.length) await uploadPendingFiles(newId);
+        setSuccess(`Event created!${pendingFiles.length ? ` ${pendingFiles.length} file(s) uploaded.` : ''} Redirecting…`);
         setTimeout(() => navigate(`/admin/events/${newId}/edit`), 1200);
         return;
       }
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to save event.');
+      setError(err?.message || 'Failed to save event.');
     } finally {
       setSaving(false);
     }
@@ -133,9 +209,8 @@ export default function EventFormPage() {
     const next = [...gallery, ...urls.filter(u => !gallery.includes(u))];
     setGallery(next);
     if (isEdit) {
-      try {
-        await adminApi.post(`/events/${id}/gallery`, { urls });
-      } catch { /* non-blocking */ }
+      try { await adminApi.post(`/events/${id}/gallery`, { urls }); }
+      catch { /* non-blocking */ }
     }
   };
 
@@ -148,6 +223,8 @@ export default function EventFormPage() {
   };
 
   if (loading) return <div className="cms-loading"><div className="admin-boot-spinner" /><p>Loading event…</p></div>;
+
+  const totalAttachments = attachments.length + pendingFiles.length;
 
   return (
     <div className="cms-editor-page">
@@ -176,7 +253,7 @@ export default function EventFormPage() {
       {success && <div className="cms-alert-success">{success}</div>}
 
       <form id="evForm" onSubmit={e => handleSubmit(e)} className="cms-editor-layout">
-        {/* ── Left — main ── */}
+        {/* ── Left — main content ── */}
         <div className="cms-editor-main">
 
           {/* Title + Description */}
@@ -247,6 +324,128 @@ export default function EventFormPage() {
                 <div className="cms-gallery-add" onClick={() => setShowGallery(true)}><Plus size={20} /></div>
               </div>
             )}
+          </div>
+
+          {/* Attachments */}
+          <div className="cms-card">
+            <div className="cms-card-hdr-row">
+              <h3 className="cms-card-title">
+                <Paperclip size={15} style={{ marginRight: 6 }} />
+                Attachments
+                {totalAttachments > 0 && (
+                  <span style={{ marginLeft: 8, background: 'var(--itk-blue, #4f46e5)', color: '#fff', borderRadius: 20, padding: '1px 8px', fontSize: '.7rem' }}>
+                    {totalAttachments}
+                  </span>
+                )}
+              </h3>
+              <button
+                type="button"
+                className="cms-mini-btn"
+                onClick={() => attachInputRef.current?.click()}
+                disabled={attachUploading}
+              >
+                {attachUploading
+                  ? <><div className="admin-boot-spinner" style={{ width: 12, height: 12 }} /> Uploading…</>
+                  : <><Upload size={13} /> Upload Files</>
+                }
+              </button>
+            </div>
+
+            {/* Saved attachments (edit mode) */}
+            {attachments.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: pendingFiles.length ? 12 : 0 }}>
+                {attachments.map(att => (
+                  <div key={att.id} style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    background: 'var(--cms-field-bg, #f8f9fa)', borderRadius: 8,
+                    padding: '8px 12px', border: '1px solid var(--cms-border, #e2e8f0)',
+                  }}>
+                    <span style={{ flexShrink: 0 }}>
+                      <AttachIcon mime={att.mime_type} />
+                    </span>
+                    <span style={{ flex: 1, fontSize: '.82rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                      title={att.original_name}>
+                      {att.original_name}
+                    </span>
+                    <span style={{ fontSize: '.72rem', color: '#94a3b8', flexShrink: 0 }}>
+                      {formatBytes(att.file_size_bytes)}
+                    </span>
+                    <a
+                      href={`${API_BASE}${att.file_url}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="cms-mini-btn"
+                      style={{ flexShrink: 0 }}
+                    >
+                      <Download size={12} />
+                    </a>
+                    <button
+                      type="button"
+                      className="cms-mini-btn red"
+                      style={{ flexShrink: 0 }}
+                      onClick={() => handleDeleteAttachment(att.id)}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Pending files (queued for upload on save — create mode) */}
+            {pendingFiles.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {!isEdit && (
+                  <p style={{ fontSize: '.74rem', color: '#f59e0b', marginBottom: 4 }}>
+                    ⏳ {pendingFiles.length} file(s) will be uploaded when you save the event.
+                  </p>
+                )}
+                {pendingFiles.map((f, i) => (
+                  <div key={i} style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    background: '#fef3c733', borderRadius: 8,
+                    padding: '8px 12px', border: '1px solid #fbbf2444',
+                  }}>
+                    <Paperclip size={14} style={{ color: '#f59e0b', flexShrink: 0 }} />
+                    <span style={{ flex: 1, fontSize: '.82rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {f.name}
+                    </span>
+                    <span style={{ fontSize: '.72rem', color: '#94a3b8', flexShrink: 0 }}>
+                      {formatBytes(f.size)}
+                    </span>
+                    <button
+                      type="button"
+                      className="cms-mini-btn"
+                      style={{ flexShrink: 0 }}
+                      onClick={() => removePending(i)}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {totalAttachments === 0 && !attachUploading && (
+              <div
+                style={{ textAlign: 'center', padding: '20px 12px', cursor: 'pointer', borderRadius: 8, border: '1px dashed var(--cms-border, #e2e8f0)' }}
+                onClick={() => attachInputRef.current?.click()}
+              >
+                <Paperclip size={24} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />
+                <p style={{ fontSize: '.8rem', opacity: 0.6 }}>
+                  Upload PDFs, images, documents, spreadsheets, videos…
+                </p>
+              </div>
+            )}
+
+            <input
+              ref={attachInputRef}
+              type="file"
+              multiple
+              accept={ACCEPTED}
+              style={{ display: 'none' }}
+              onChange={handleAttachFiles}
+            />
           </div>
         </div>
 

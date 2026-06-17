@@ -28,7 +28,7 @@ export default function MediaPickerModal({ open, onClose, onSelect, multiple = f
       if (typeFilter !== 'all') params.type = typeFilter;
       if (search) params.search = search;
       const res = await adminApi.get('/media', { params });
-      setFiles(res.data.data || []);
+      setFiles(res.data || []);
     } catch {
       setError('Failed to load media.');
     } finally {

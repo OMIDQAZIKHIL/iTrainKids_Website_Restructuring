@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>iTrainKids · Database Admin</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+<style>
+/* ── Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy:    #0d1f44;
+  --navy2:   #162850;
+  --navy3:   #1e3a70;
+  --accent:  #2563eb;
+  --accent2: #1d4ed8;
+  --success: #16a34a;
+  --danger:  #dc2626;
+  --warn:    #d97706;
+  --surface: #ffffff;
+  --bg:      #f0f4f8;
+  --border:  #e2e8f0;
+  --text:    #1e293b;
+  --muted:   #64748b;
+  --sidebar-w: 256px;
+  --header-h:  56px;
+}
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+/* ── Top header ── */
+.top-header {
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  flex-shrink: 0;
+  z-index: 100;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.top-logo {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 800; font-size: 1.05rem; color: var(--navy);
+  text-decoration: none; white-space: nowrap;
+}
+.top-logo .badge-db {
+  background: var(--accent);
+  color: #fff;
+  font-size: .62rem;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 2px 6px;
+  letter-spacing: .3px;
+}
+.top-divider { width: 1px; height: 28px; background: var(--border); }
+.db-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: #f0f9ff; border: 1px solid #bae6fd;
+  border-radius: 20px; padding: 3px 12px;
+  font-size: .75rem; color: #0369a1; font-weight: 600;
+}
+.db-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.btn-hdr {
+  display: flex; align-items: center; gap: 5px;
+  padding: 6px 14px; border-radius: 7px; font-size: .8rem; font-weight: 600;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.btn-hdr:hover { background: #f8fafc; color: var(--text); }
+.btn-hdr.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-hdr.primary:hover { background: var(--accent2); }
+.last-sync { font-size: .72rem; color: var(--muted); white-space: nowrap; }
+
+/* ── App layout ── */
+.app-layout { display: flex; flex: 1; overflow: hidden; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-right: none;
+}
+.sb-header {
+  padding: 16px 16px 10px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  flex-shrink: 0;
+}
+.sb-title { font-size: .65rem; font-weight: 700; color: rgba(255,255,255,.35); text-transform: uppercase; letter-spacing: 1px; }
+.sb-meta  { font-size: .78rem; color: rgba(255,255,255,.6); margin-top: 2px; }
+.sb-search-wrap { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); flex-shrink: 0; }
+.sb-search {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 8px; padding: 6px 10px;
+}
+.sb-search input { background: none; border: none; outline: none; color: #fff; font-size: .8rem; width: 100%; }
+.sb-search input::placeholder { color: rgba(255,255,255,.35); }
+.sb-search .bi { color: rgba(255,255,255,.35); font-size: .8rem; }
+.sb-body { flex: 1; overflow-y: auto; padding: 6px 0 12px; }
+.sb-body::-webkit-scrollbar { width: 4px; }
+.sb-body::-webkit-scrollbar-track { background: transparent; }
+.sb-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
+
+.sb-overview-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; margin: 4px 8px;
+  border-radius: 8px; cursor: pointer; font-size: .82rem;
+  color: rgba(255,255,255,.7); transition: all .15s;
+  border: none; background: none; width: calc(100% - 16px); text-align: left;
+}
+.sb-overview-btn:hover, .sb-overview-btn.active {
+  background: rgba(255,255,255,.12); color: #fff;
+}
+.module-hdr {
+  padding: 10px 14px 4px;
+  font-size: .62rem; font-weight: 700;
+  color: rgba(255,255,255,.3);
+  text-transform: uppercase; letter-spacing: 1px;
+  display: flex; align-items: center; gap: 6px;
+  user-select: none;
+}
+.tbl-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 14px 7px 22px; cursor: pointer;
+  font-size: .8rem; color: rgba(255,255,255,.55);
+  transition: all .12s; border: none; background: none;
+  width: 100%; text-align: left; border-left: 2px solid transparent;
+}
+.tbl-btn:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.85); }
+.tbl-btn.active {
+  background: rgba(37,99,235,.25);
+  color: #fff;
+  border-left-color: #60a5fa;
+  font-weight: 600;
+}
+.tbl-count {
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.5);
+  border-radius: 10px; padding: 1px 8px;
+  font-size: .67rem; font-weight: 700;
+}
+.tbl-btn.active .tbl-count { background: rgba(37,99,235,.4); color: #93c5fd; }
+
+/* ── Main ── */
+.main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.main-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.main-body::-webkit-scrollbar { width: 6px; }
+.main-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+/* ── Overview cards ── */
+.stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+@media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.stat-card .s-icon { font-size: 1.5rem; margin-bottom: 4px; }
+.stat-card .s-val  { font-size: 1.75rem; font-weight: 800; color: var(--text); }
+.stat-card .s-lbl  { font-size: .72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.stat-card .s-sub  { font-size: .74rem; color: #94a3b8; }
+
+/* ── Module cards ── */
+.mod-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+@media(max-width:900px){.mod-grid{grid-template-columns:repeat(2,1fr);}}
+.mod-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px; cursor: pointer; transition: all .2s;
+}
+.mod-card:hover { border-color: var(--accent); box-shadow: 0 2px 12px rgba(37,99,235,.12); transform: translateY(-1px); }
+.mod-card-hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.mod-card-icon { font-size: 1.25rem; }
+.mod-card-title { font-weight: 700; font-size: .85rem; color: var(--text); }
+.mod-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.mod-pill {
+  background: #f1f5f9; border-radius: 20px; padding: 2px 10px;
+  font-size: .7rem; color: var(--muted); cursor: pointer; transition: all .12s;
+}
+.mod-pill:hover { background: #e0e7ff; color: var(--accent); }
+.mod-pill b { color: #94a3b8; }
+
+/* ── Table panel ── */
+.tbl-panel { display: none; }
+.tbl-panel-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.tbl-panel-title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 1.1rem; font-weight: 800; color: var(--text);
+}
+.tbl-panel-title .mod-badge {
+  font-size: .68rem; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+  background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;
+}
+.tbl-panel-title .row-badge {
+  font-size: .68rem; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+  background: #f1f5f9; color: var(--muted); border: 1px solid var(--border);
+}
+.tbl-panel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ── Tabs ── */
+.tab-bar {
+  display: flex; gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.tab-btn {
+  padding: 9px 18px; font-size: .82rem; font-weight: 600;
+  border: none; background: none; cursor: pointer;
+  color: var(--muted); border-bottom: 2px solid transparent;
+  margin-bottom: -1px; transition: all .15s; display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { color: var(--accent); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── Toolbar ── */
+.toolbar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 14px; flex-wrap: wrap;
+}
+.toolbar-search {
+  position: relative; display: flex; align-items: center;
+}
+.toolbar-search input {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 12px 7px 32px;
+  font-size: .82rem; outline: none; width: 220px;
+  color: var(--text); transition: border .15s;
+}
+.toolbar-search input:focus { border-color: var(--accent); }
+.toolbar-search .bi { position: absolute; left: 10px; color: var(--muted); font-size: .8rem; }
+.toolbar-sep { width: 1px; height: 28px; background: var(--border); }
+.bulk-bar {
+  display: none; align-items: center; gap: 8px;
+  background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;
+  padding: 6px 12px; margin-left: auto;
+}
+.bulk-bar.visible { display: flex; }
+.bulk-count { font-size: .8rem; font-weight: 600; color: var(--accent); }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; border-radius: 8px; font-size: .8rem; font-weight: 600;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.btn:hover { background: #f8fafc; }
+.btn.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.btn-primary:hover { background: var(--accent2); }
+.btn.btn-danger  { background: var(--danger);  color: #fff; border-color: var(--danger); }
+.btn.btn-danger:hover  { background: #b91c1c; }
+.btn.btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+.btn.btn-sm { padding: 4px 10px; font-size: .74rem; }
+.btn.btn-icon { padding: 6px 8px; }
+.btn.btn-icon-sm { padding: 3px 6px; font-size: .75rem; border-radius: 6px; }
+.btn-spinning i { animation: spin .5s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ar-badge {
+  display: none; align-items: center; gap: 4px;
+  background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 20px;
+  padding: 2px 10px; font-size: .7rem; color: #16a34a; font-weight: 700;
+}
+.ar-badge.on { display: flex; }
+.ar-badge::before { content: '●'; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+/* ── Data table ── */
+.tbl-wrap {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.data-tbl { width: 100%; border-collapse: collapse; min-width: 600px; }
+.data-tbl th {
+  background: #f8fafc; padding: 10px 14px;
+  font-size: .72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .4px; color: var(--muted); text-align: left;
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+  cursor: pointer; user-select: none; transition: background .12s;
+}
+.data-tbl th:hover { background: #f1f5f9; }
+.data-tbl th.sorted { color: var(--accent); }
+.data-tbl th .sort-icon { margin-left: 4px; opacity: .4; font-size: .75rem; }
+.data-tbl th.sorted .sort-icon { opacity: 1; }
+.data-tbl td {
+  padding: 10px 14px; font-size: .81rem;
+  border-bottom: 1px solid #f1f5f9;
+  color: var(--text); max-width: 200px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.data-tbl tr:last-child td { border-bottom: none; }
+.data-tbl tr:hover td { background: #f8fafc; }
+.data-tbl td.null-val { color: #94a3b8; font-style: italic; font-size: .75rem; }
+.data-tbl td.pk-val { color: var(--accent); font-family: monospace; font-size: .75rem; }
+.data-tbl td.bool-true  { color: var(--success); font-weight: 700; }
+.data-tbl td.bool-false { color: var(--muted); }
+.tbl-check { width: 38px; }
+.tbl-actions { width: 90px; }
+.row-actions { display: flex; gap: 4px; align-items: center; }
+
+/* ── Status badges ── */
+.status-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 20px;
+  font-size: .68rem; font-weight: 700;
+}
+.status-published,.status-active   { background: #f0fdf4; color: #16a34a; }
+.status-draft,.status-inactive     { background: #f8fafc; color: #64748b; }
+.status-unpublished,.status-suspended { background: #fff7ed; color: #d97706; }
+.status-new      { background: #eff6ff; color: #2563eb; }
+.status-read,.status-responded { background: #f0fdf4; color: #16a34a; }
+.status-spam     { background: #fef2f2; color: #dc2626; }
+
+/* ── Empty / loading ── */
+.tbl-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 56px 20px; color: var(--muted); gap: 8px;
+}
+.tbl-empty i { font-size: 2.5rem; opacity: .3; }
+.tbl-loading { padding: 56px 20px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .6s linear infinite; }
+
+/* ── Overflow wrapper for table ── */
+.tbl-overflow { overflow-x: auto; }
+
+/* ── Pagination ── */
+.pagination-bar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 16px; border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.page-info { font-size: .78rem; color: var(--muted); margin-right: 4px; }
+.page-btn {
+  min-width: 32px; height: 32px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: .78rem; font-weight: 600; color: var(--muted);
+  cursor: pointer; transition: all .12s; display: flex; align-items: center; justify-content: center;
+}
+.page-btn:hover:not(:disabled) { background: #f1f5f9; color: var(--text); }
+.page-btn:disabled { opacity: .4; cursor: default; }
+.page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.page-limit { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.page-limit select { border: 1px solid var(--border); border-radius: 7px; padding: 4px 8px; font-size: .78rem; outline: none; color: var(--text); background: var(--surface); }
+
+/* ── Structure ── */
+.schema-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden; margin-bottom: 16px;
+}
+.schema-card-title {
+  padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid var(--border);
+  font-size: .78rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .5px;
+}
+.schema-tbl { width: 100%; border-collapse: collapse; }
+.schema-tbl th { background: #f8fafc; padding: 9px 14px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); text-align: left; border-bottom: 1px solid var(--border); }
+.schema-tbl td { padding: 9px 14px; font-size: .8rem; border-bottom: 1px solid #f1f5f9; }
+.schema-tbl tr:last-child td { border-bottom: none; }
+.schema-tbl tr:hover td { background: #f8fafc; }
+.badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: .67rem; font-weight: 700; }
+.badge-pk  { background: #fef9c3; color: #92400e; }
+.badge-fk  { background: #d1fae5; color: #065f46; }
+.badge-nn  { background: #fee2e2; color: #991b1b; }
+.badge-idx { background: #ede9fe; color: #5b21b6; }
+.badge-uni { background: #fce7f3; color: #9d174d; }
+.badge-type { background: #eff6ff; color: #1d4ed8; font-family: monospace; }
+.badge-def { background: #f1f5f9; color: #475569; font-family: monospace; }
+.fk-arrow { display: inline-flex; align-items: center; gap: 4px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 2px 8px; font-size: .7rem; color: var(--success); }
+.create-sql-box { background: #0f172a; border-radius: 8px; padding: 16px; font-family: monospace; font-size: .78rem; color: #a5f3fc; white-space: pre-wrap; word-break: break-all; overflow-x: auto; }
+
+/* ── SQL Query panel ── */
+.sql-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.sql-textarea {
+  width: 100%; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px;
+  padding: 14px; font-family: monospace; font-size: .83rem;
+  color: #e2e8f0; resize: vertical; min-height: 100px; outline: none;
+  transition: border .15s;
+}
+.sql-textarea:focus { border-color: #3b82f6; }
+.sql-result { margin-top: 14px; }
+
+/* ── Modals ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  z-index: 1000; display: none; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border-radius: 14px;
+  width: 100%; max-width: 560px; max-height: 90vh;
+  display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  animation: modalIn .2s ease;
+}
+@keyframes modalIn { from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)} }
+.modal-lg { max-width: 760px; }
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.modal-header h3 { font-size: .95rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.modal-close { background: none; border: none; cursor: pointer; color: var(--muted); padding: 4px; border-radius: 6px; font-size: 1.1rem; }
+.modal-close:hover { background: #f1f5f9; color: var(--text); }
+.modal-body { overflow-y: auto; padding: 20px; flex: 1; }
+.modal-footer {
+  padding: 14px 20px; border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0;
+}
+
+/* ── Form fields ── */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 4px; }
+.form-row.full { grid-template-columns: 1fr; }
+.field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.field-label { font-size: .74rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.field-label .req { color: var(--danger); }
+.field-label .lbl-badge { font-size: .6rem; padding: 1px 5px; border-radius: 3px; font-weight: 700; }
+.field-input {
+  width: 100%; padding: 8px 11px; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .82rem; color: var(--text); outline: none;
+  background: var(--surface); transition: border .15s;
+}
+.field-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+.field-input:disabled, .field-input[readonly] { background: #f8fafc; color: var(--muted); cursor: default; }
+.field-textarea { min-height: 80px; resize: vertical; }
+.field-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%2364748b' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+.field-check-row { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
+.field-check-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
+.field-hint { font-size: .7rem; color: var(--muted); }
+
+/* ── Delete modal ── */
+.delete-modal .del-icon { font-size: 2.5rem; text-align: center; margin-bottom: 8px; }
+.delete-modal h4 { font-size: 1rem; font-weight: 800; text-align: center; margin-bottom: 6px; }
+.delete-modal p  { text-align: center; color: var(--muted); font-size: .84rem; }
+.del-preview { background: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: .78rem; font-family: monospace; color: #dc2626; word-break: break-all; }
+
+/* ── View modal ── */
+.view-grid { display: flex; flex-direction: column; gap: 0; }
+.view-row { display: flex; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; }
+.view-row:last-child { border-bottom: none; }
+.view-key { width: 140px; flex-shrink: 0; font-size: .74rem; font-weight: 700; color: var(--muted); padding-top: 1px; }
+.view-val { flex: 1; font-size: .82rem; color: var(--text); word-break: break-all; }
+.view-val.null-val { color: #94a3b8; font-style: italic; }
+.view-val.long-val { white-space: pre-wrap; background: #f8fafc; border-radius: 6px; padding: 8px; font-family: monospace; font-size: .76rem; }
+
+/* ── Toasts ── */
+.toast-area { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast {
+  background: var(--surface); border-radius: 10px; padding: 12px 16px;
+  box-shadow: 0 4px 24px rgba(0,0,0,.15); border-left: 4px solid;
+  display: flex; align-items: center; gap: 10px;
+  font-size: .82rem; min-width: 260px; pointer-events: all;
+  animation: toastIn .25s ease;
+}
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)} }
+.toast.ok   { border-left-color: var(--success); }
+.toast.err  { border-left-color: var(--danger); }
+.toast.warn { border-left-color: var(--warn); }
+.toast-icon { font-size: 1rem; }
+.toast.ok   .toast-icon { color: var(--success); }
+.toast.err  .toast-icon { color: var(--danger); }
+.toast.warn .toast-icon { color: var(--warn); }
+.toast-msg  { flex: 1; }
+.toast-close { background: none; border: none; cursor: pointer; color: var(--muted); padding: 2px 4px; font-size: .9rem; }
+
+/* ── Quick SQL ── */
+.qs-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 16px; }
+.qs-title { font-size: .85rem; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<header class="top-header">
+  <a class="top-logo" href="#" onclick="showOverview();return false;">
+    🏋️ iTrainKids <span class="badge-db">DB ADMIN</span>
+  </a>
+  <div class="top-divider"></div>
+  <div class="db-pill">
+    <span class="dot"></span>
+    <span id="dbPillText">SQLite · Connecting…</span>
+  </div>
+  <div class="top-actions">
+    <span class="last-sync" id="lastSync"></span>
+    <div class="ar-badge" id="arBadge">Live</div>
+    <select id="arSelect" onchange="setAutoRefresh(this.value)" title="Auto-refresh"
+      style="border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:.75rem;outline:none;color:var(--muted);background:var(--surface);">
+      <option value="0">Auto-refresh: Off</option>
+      <option value="5000">Every 5 s</option>
+      <option value="15000">Every 15 s</option>
+      <option value="30000">Every 30 s</option>
+    </select>
+    <button class="btn-hdr" id="refreshBtn" onclick="refreshAll()">
+      <i class="bi bi-arrow-clockwise"></i> Refresh
+    </button>
+  </div>
+</header>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-header">
+      <div class="sb-title">Database Tables</div>
+      <div class="sb-meta" id="sbMeta">Loading…</div>
+    </div>
+    <div class="sb-search-wrap">
+      <div class="sb-search">
+        <i class="bi bi-search"></i>
+        <input id="sbFilter" placeholder="Filter tables…" oninput="filterSidebar(this.value)"/>
+      </div>
+    </div>
+    <div class="sb-body" id="sidebarBody">
+      <div style="padding:20px;text-align:center;color:rgba(255,255,255,.3);font-size:.8rem;">
+        <div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.5);margin:0 auto 8px;"></div>
+        Loading…
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <div class="main-body">
+
+      <!-- OVERVIEW PANEL -->
+      <div id="overviewPanel">
+        <div class="stat-grid" id="statGrid">
+          <div class="stat-card"><div class="s-icon">⏳</div><div class="s-val">—</div><div class="s-lbl">Loading</div></div>
+        </div>
+        <div id="modGrid" class="mod-grid"></div>
+        <!-- Quick SQL -->
+        <div class="qs-section">
+          <div class="qs-title"><i class="bi bi-terminal text-primary"></i> Quick SQL Query <span style="font-size:.7rem;color:var(--muted);font-weight:400">(SELECT &amp; PRAGMA only)</span></div>
+          <textarea id="sqlInput" class="sql-textarea" placeholder="SELECT * FROM events ORDER BY created_at DESC LIMIT 10;"></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
+            <button class="btn btn-primary" onclick="runQuery()"><i class="bi bi-play-fill"></i> Run Query</button>
+            <span style="font-size:.72rem;color:var(--muted)">Read-only · INSERT/UPDATE/DELETE blocked here</span>
+          </div>
+          <div class="sql-result" id="sqlResult"></div>
+        </div>
+      </div>
+
+      <!-- TABLE PANEL -->
+      <div class="tbl-panel" id="tablePanel">
+
+        <!-- Panel header -->
+        <div class="tbl-panel-header">
+          <div>
+            <div class="tbl-panel-title">
+              <i class="bi bi-table" style="color:var(--accent)"></i>
+              <span id="tblName">—</span>
+              <span class="mod-badge" id="tblModule"></span>
+              <span class="row-badge" id="tblRowCount"></span>
+            </div>
+            <div style="font-size:.74rem;color:var(--muted);margin-top:4px;" id="tblCols"></div>
+          </div>
+          <div class="tbl-panel-actions">
+            <button class="btn btn-primary" id="addBtn" onclick="showAddModal()">
+              <i class="bi bi-plus-lg"></i> Add Record
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+          <button class="tab-btn active" id="tabData"   onclick="setTab('data')"><i class="bi bi-grid"></i> Data</button>
+          <button class="tab-btn"        id="tabStruct" onclick="setTab('struct')"><i class="bi bi-list-columns"></i> Structure</button>
+          <button class="tab-btn"        id="tabSql"    onclick="setTab('sql')"><i class="bi bi-code-slash"></i> SQL</button>
+        </div>
+
+        <!-- DATA TAB -->
+        <div id="paneData">
+          <div class="toolbar">
+            <div class="toolbar-search">
+              <i class="bi bi-search"></i>
+              <input id="dataSearch" placeholder="Search…" oninput="debounceSearch()"/>
+            </div>
+            <select id="searchCol" class="btn" style="font-weight:500;cursor:pointer;" onchange="debounceSearch()">
+              <option value="">All columns</option>
+            </select>
+            <div class="toolbar-sep"></div>
+            <button class="btn" onclick="loadData(1)" title="Refresh data"><i class="bi bi-arrow-clockwise"></i></button>
+            <div class="bulk-bar" id="bulkBar">
+              <span class="bulk-count" id="bulkCount">0 selected</span>
+              <button class="btn btn-danger btn-sm" onclick="bulkDelete()"><i class="bi bi-trash"></i> Delete Selected</button>
+              <button class="btn btn-sm" onclick="clearChecks()"><i class="bi bi-x"></i></button>
+            </div>
+          </div>
+
+          <div class="tbl-wrap">
+            <div class="tbl-overflow">
+              <table class="data-tbl" id="dataTable">
+                <thead id="dataHead"></thead>
+                <tbody id="dataBody">
+                  <tr><td colspan="99"><div class="tbl-loading"><div class="spinner"></div> Loading…</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="pagBar"></div>
+          </div>
+        </div>
+
+        <!-- STRUCTURE TAB -->
+        <div id="paneStruct" style="display:none">
+          <div class="schema-card">
+            <div class="schema-card-title"><i class="bi bi-list-columns"></i> Columns</div>
+            <div class="tbl-overflow">
+              <table class="schema-tbl w-100" id="structTable">
+                <thead><tr>
+                  <th>#</th><th>Column</th><th>Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>References</th>
+                </tr></thead>
+                <tbody id="structBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="schema-card" id="indexCard" style="display:none">
+            <div class="schema-card-title"><i class="bi bi-lightning"></i> Indexes</div>
+            <div class="tbl-overflow">
+              <table class="schema-tbl w-100">
+                <thead><tr><th>Name</th><th>Columns</th><th>Type</th></tr></thead>
+                <tbody id="indexBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="schema-card">
+            <div class="schema-card-title"><i class="bi bi-code"></i> CREATE Statement</div>
+            <div style="padding:14px"><pre class="create-sql-box" id="createSqlBox"></pre></div>
+          </div>
+        </div>
+
+        <!-- SQL TAB -->
+        <div id="paneSql" style="display:none">
+          <div class="sql-panel">
+            <div style="font-size:.84rem;font-weight:700;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+              <i class="bi bi-terminal text-primary"></i> SQL Query
+              <span style="font-size:.7rem;color:var(--muted);font-weight:400">(SELECT &amp; PRAGMA only)</span>
+            </div>
+            <textarea id="tblSqlInput" class="sql-textarea"
+              placeholder="SELECT * FROM events WHERE status = 'published' ORDER BY event_date DESC LIMIT 20;"></textarea>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn btn-primary" onclick="runTableQuery()"><i class="bi bi-play-fill"></i> Run</button>
+              <button class="btn" onclick="prefillQuery()"><i class="bi bi-magic"></i> Select all</button>
+            </div>
+            <div class="sql-result" id="tblSqlResult"></div>
+          </div>
+        </div>
+
+      </div><!-- /tablePanel -->
+    </div><!-- /main-body -->
+  </main>
+</div>
+
+<!-- ── MODALS ── -->
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="recordModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3 id="recordModalTitle"><i class="bi bi-plus-circle text-primary"></i> Add Record</h3>
+      <button class="modal-close" onclick="closeModal('recordModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body" id="recordModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('recordModal')">Cancel</button>
+      <button class="btn btn-primary" id="recordModalSave" onclick="saveRecord()">
+        <i class="bi bi-check-lg"></i> <span id="recordModalSaveLbl">Save Record</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- View Modal -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3><i class="bi bi-eye text-primary"></i> Record Details</h3>
+      <button class="modal-close" onclick="closeModal('viewModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body" id="viewModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('viewModal')">Close</button>
+      <button class="btn btn-primary" id="viewEditBtn"><i class="bi bi-pencil"></i> Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <h3 style="color:var(--danger)"><i class="bi bi-exclamation-triangle-fill"></i> Confirm Delete</h3>
+      <button class="modal-close" onclick="closeModal('deleteModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body delete-modal">
+      <div class="del-icon">🗑️</div>
+      <h4>Delete this record?</h4>
+      <p>This action <strong>cannot be undone</strong>. The record will be permanently removed from the database.</p>
+      <div class="del-preview" id="delPreview"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn btn-danger" id="delConfirmBtn" onclick="confirmDelete()">
+        <i class="bi bi-trash"></i> Delete Record
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Delete Modal -->
+<div class="modal-overlay" id="bulkDeleteModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <h3 style="color:var(--danger)"><i class="bi bi-exclamation-triangle-fill"></i> Bulk Delete</h3>
+      <button class="modal-close" onclick="closeModal('bulkDeleteModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body delete-modal">
+      <div class="del-icon">⚠️</div>
+      <h4 id="bulkDelTitle">Delete selected records?</h4>
+      <p>This will permanently delete all selected records. This <strong>cannot be undone</strong>.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('bulkDeleteModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmBulkDelete()"><i class="bi bi-trash"></i> Delete All</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast area -->
+<div class="toast-area" id="toastArea"></div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────
+const BASE = '/db-viewer/api';
+let S = {
+  tables:      [],
+  activeTable: null,
+  schema:      null,       // full schema (columns, fks, indexes)
+  data:        null,       // { rows, columns, total, page, limit }
+  page:        1,
+  limit:       25,
+  search:      '',
+  searchCol:   '',
+  sortBy:      '',
+  sortDir:     'ASC',
+  checked:     new Set(),   // set of pk-string keys
+  editMode:    false,       // true = editing existing row
+  editPk:      null,        // { colName: value } for the row being edited/deleted
+  deletePk:    null,
+  arTimer:     null,
+  byModule:    {},
+};
+
+// ── API ──────────────────────────────────────────────────────────
+async function api(url, opts={}) {
+  const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const j = await r.json();
+  if (!j.success) throw new Error(j.message || 'API error');
+  return j;
+}
+
+// ── TOASTS ───────────────────────────────────────────────────────
+function toast(msg, type='ok') {
+  const icons = { ok:'bi-check-circle-fill', err:'bi-x-circle-fill', warn:'bi-exclamation-triangle-fill' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="bi ${icons[type]} toast-icon"></i><span class="toast-msg">${escHtml(msg)}</span>
+    <button class="toast-close" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button>`;
+  document.getElementById('toastArea').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ── UTILS ────────────────────────────────────────────────────────
+function escHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function trunc(s, n=80) {
+  if (s == null) return '';
+  const str = String(s);
+  return str.length > n ? str.slice(0, n) + '…' : str;
+}
+function markSync() {
+  document.getElementById('lastSync').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+}
+function getPkValue(row) {
+  if (!S.schema) return null;
+  const pkCols = S.schema.columns.filter(c => c.pk > 0);
+  if (!pkCols.length) return null;
+  const pk = {};
+  pkCols.forEach(c => { pk[c.name] = row[c.name]; });
+  return pk;
+}
+function pkStr(pk) {
+  return JSON.stringify(pk);
+}
+function isBoolCol(col) {
+  return (col.name.startsWith('is_') || col.name.startsWith('has_')) && col.type.toUpperCase() === 'INTEGER';
+}
+function isLongText(name) {
+  return /content|description|message|notes|html|body|detail|bio|text|excerpt|motivation|background|summary/i.test(name);
+}
+function isTimestamp(name) {
+  return /_at$|_date$/.test(name) || name === 'date';
+}
+
+// ── SIDEBAR ──────────────────────────────────────────────────────
+async function loadSidebar(keepActive) {
+  try {
+    const j = await api(`${BASE}/overview`);
+    const d = j.data;
+    S.tables   = d.tables;
+    S.byModule = d.byModule;
+
+    document.getElementById('dbPillText').textContent = `SQLite · ${d.dbSize}`;
+    document.getElementById('sbMeta').textContent     = `${d.tableCount} tables · ${d.totalRows.toLocaleString()} rows`;
+
+    const sb = document.getElementById('sidebarBody');
+    sb.innerHTML = `
+      <button class="sb-overview-btn ${!S.activeTable ? 'active' : ''}" onclick="showOverview()" id="sbOverviewBtn">
+        <i class="bi bi-grid-1x2"></i> Overview
+      </button>`;
+
+    for (const [mod, tables] of Object.entries(d.byModule)) {
+      const icon = tables[0]?.icon || '📋';
+      sb.innerHTML += `<div class="module-hdr"><span>${icon}</span>${mod}</div>`;
+      sb.innerHTML += tables.map(t => `
+        <button class="tbl-btn ${t.name === S.activeTable ? 'active' : ''}"
+          onclick="selectTable('${t.name}')" data-name="${t.name}" id="sb-${t.name}">
+          <span>${t.name}</span>
+          <span class="tbl-count" id="cnt-${t.name}">${t.rowCount.toLocaleString()}</span>
+        </button>`).join('');
+    }
+
+    markSync();
+    renderOverview(d);
+  } catch(e) { toast('Failed to load sidebar: ' + e.message, 'err'); }
+}
+
+function filterSidebar(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.tbl-btn').forEach(el => {
+    el.style.display = el.dataset.name.includes(q) ? '' : 'none';
+  });
+  document.querySelectorAll('.module-hdr').forEach(hdr => {
+    const grp     = hdr.parentElement;
+    const visible = [...grp.querySelectorAll('.tbl-btn')].some(el => el.style.display !== 'none');
+    hdr.style.display = visible ? '' : 'none';
+  });
+}
+
+// ── OVERVIEW ──────────────────────────────────────────────────────
+function showOverview() {
+  S.activeTable = null;
+  stopAutoRefresh();
+  document.querySelectorAll('.tbl-btn').forEach(el => el.classList.remove('active'));
+  const ob = document.getElementById('sbOverviewBtn');
+  if (ob) ob.classList.add('active');
+  document.getElementById('overviewPanel').style.display = '';
+  document.getElementById('tablePanel').style.display    = 'none';
+}
+
+function renderOverview(d) {
+  // Stats
+  document.getElementById('statGrid').innerHTML = [
+    { icon:'🗄️', val: d.tableCount,                   lbl:'Tables',      sub:'across all modules' },
+    { icon:'📦', val: d.totalRows.toLocaleString(),     lbl:'Total Rows',  sub:'across all tables' },
+    { icon:'🧩', val: d.moduleCount,                   lbl:'Modules',     sub:'domain groupings' },
+    { icon:'💾', val: d.dbSize,                        lbl:'DB Size',     sub:'SQLite file on disk' },
+  ].map(s => `
+    <div class="stat-card">
+      <div class="s-icon">${s.icon}</div>
+      <div class="s-val">${s.val}</div>
+      <div class="s-lbl">${s.lbl}</div>
+      <div class="s-sub">${s.sub}</div>
+    </div>`).join('');
+
+  // Module cards
+  document.getElementById('modGrid').innerHTML = Object.entries(d.byModule).map(([mod, tables]) => `
+    <div class="mod-card" onclick="selectTable('${tables[0].name}')">
+      <div class="mod-card-hdr">
+        <span class="mod-card-icon">${tables[0].icon}</span>
+        <span class="mod-card-title">${mod}</span>
+      </div>
+      <div class="mod-pills">
+        ${tables.map(t => `<span class="mod-pill" onclick="event.stopPropagation();selectTable('${t.name}')">
+          ${t.name} <b>(${t.rowCount})</b>
+        </span>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+// ── TABLE SELECT ─────────────────────────────────────────────────
+async function selectTable(name) {
+  S.activeTable = name;
+  S.page        = 1;
+  S.search      = '';
+  S.searchCol   = '';
+  S.sortBy      = '';
+  S.sortDir     = 'ASC';
+  S.checked     = new Set();
+  stopAutoRefresh();
+
+  // Sidebar highlight
+  document.querySelectorAll('.tbl-btn').forEach(el => el.classList.toggle('active', el.dataset.name === name));
+  const ob = document.getElementById('sbOverviewBtn');
+  if (ob) ob.classList.remove('active');
+
+  document.getElementById('overviewPanel').style.display = 'none';
+  document.getElementById('tablePanel').style.display    = 'block';
+  setTab('data');
+
+  // Reset UI
+  document.getElementById('tblName').textContent     = name;
+  document.getElementById('tblRowCount').textContent = '';
+  document.getElementById('tblModule').textContent   = '';
+  document.getElementById('tblCols').textContent     = '';
+  document.getElementById('dataBody').innerHTML      =
+    `<tr><td colspan="99"><div class="tbl-loading"><div class="spinner"></div> Loading…</div></td></tr>`;
+  document.getElementById('dataSearch').value = '';
+
+  try {
+    // Load schema + data in parallel
+    const [schRes, dataRes] = await Promise.all([
+      api(`${BASE}/tables/${name}/schema`),
+      api(`${BASE}/tables/${name}/data?page=1&limit=${S.limit}`),
+    ]);
+
+    S.schema = schRes.data;
+    S.data   = dataRes.data;
+
+    // Update header
+    const pkCols  = S.schema.columns.filter(c => c.pk > 0).map(c => c.name);
+    const fkCols  = S.schema.foreignKeys.map(fk => fk.from);
+    document.getElementById('tblName').textContent      = name;
+    document.getElementById('tblModule').textContent    = S.schema.module;
+    document.getElementById('tblRowCount').textContent  = `${S.data.total.toLocaleString()} rows`;
+    document.getElementById('tblCols').textContent      =
+      `${S.schema.columns.length} columns · PK: ${pkCols.join(', ') || 'none'} · ${S.schema.foreignKeys.length} FK(s) · ${S.schema.indexes.length} index(es)`;
+
+    // Populate search column select
+    const sc = document.getElementById('searchCol');
+    sc.innerHTML = '<option value="">All columns</option>' +
+      S.schema.columns.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+
+    renderDataTable();
+    renderStructure();
+    prefillQuery();
+  } catch(e) {
+    document.getElementById('dataBody').innerHTML =
+      `<tr><td colspan="99"><div class="tbl-empty"><i class="bi bi-exclamation-circle"></i>${e.message}</div></td></tr>`;
+    toast(e.message, 'err');
+  }
+}
+
+// ── TABS ──────────────────────────────────────────────────────────
+function setTab(tab) {
+  ['data','struct','sql'].forEach(t => {
+    document.getElementById('pane'+(t.charAt(0).toUpperCase()+t.slice(1))).style.display = t===tab?'':'none';
+    document.getElementById('tab'+(t==='struct'?'Struct':t.charAt(0).toUpperCase()+t.slice(1))).classList.toggle('active', t===tab);
+  });
+}
+
+// ── DATA TABLE ────────────────────────────────────────────────────
+async function loadData(page) {
+  if (!S.activeTable) return;
+  S.page = page || S.page;
+  S.checked = new Set();
+  updateBulkBar();
+
+  try {
+    const qs = new URLSearchParams({
+      page:    S.page,
+      limit:   S.limit,
+      search:  S.search,
+      col:     S.searchCol,
+      sortBy:  S.sortBy,
+      sortDir: S.sortDir,
+    });
+    const j = await api(`${BASE}/tables/${S.activeTable}/data?${qs}`);
+    S.data  = j.data;
+
+    // Update row count
+    const rc = document.getElementById('tblRowCount');
+    if (rc) rc.textContent = `${S.data.total.toLocaleString()} rows`;
+    const cnt = document.getElementById(`cnt-${S.activeTable}`);
+    if (cnt) cnt.textContent = S.data.total.toLocaleString();
+
+    renderDataTable();
+    markSync();
+  } catch(e) {
+    document.getElementById('dataBody').innerHTML =
+      `<tr><td colspan="99"><div class="tbl-empty"><i class="bi bi-exclamation-circle"></i>${e.message}</div></td></tr>`;
+    toast(e.message, 'err');
+  }
+}
+
+function renderDataTable() {
+  if (!S.data || !S.schema) return;
+  const { rows, columns, total } = S.data;
+  const pkCols = S.schema.columns.filter(c => c.pk > 0).map(c => c.name);
+
+  // Head
+  const headCols = columns.filter(c => !['password_hash', 'token_hash'].includes(c));
+  let head = `<th class="tbl-check"><input type="checkbox" id="checkAll" onclick="toggleAll(this)"/></th>`;
+  head += headCols.map(c => {
+    const sorted = S.sortBy === c;
+    const nextDir = (sorted && S.sortDir === 'ASC') ? 'DESC' : 'ASC';
+    const icon = sorted ? (S.sortDir === 'ASC' ? 'bi-sort-up' : 'bi-sort-down') : 'bi-chevron-expand';
+    return `<th class="${sorted ? 'sorted' : ''}" onclick="sortBy('${c}','${nextDir}')">
+      ${c} <i class="bi ${icon} sort-icon"></i>
+    </th>`;
+  }).join('');
+  head += `<th class="tbl-actions">Actions</th>`;
+  document.getElementById('dataHead').innerHTML = `<tr>${head}</tr>`;
+
+  // Body
+  if (!rows.length) {
+    document.getElementById('dataBody').innerHTML =
+      `<tr><td colspan="${headCols.length + 2}"><div class="tbl-empty"><i class="bi bi-inbox"></i>No records found</div></td></tr>`;
+    document.getElementById('pagBar').innerHTML = '';
+    return;
+  }
+
+  // Row cache — avoids embedding JSON in onclick attributes
+  window._rowCache = {};
+
+  const tbody = rows.map((row, i) => {
+    const pk     = getPkValue(row);
+    const pkKey  = pkStr(pk);
+    const chk    = S.checked.has(pkKey);
+    window._rowCache[i] = row;
+
+    const cells = headCols.map(c => {
+      const v   = row[c];
+      const col = S.schema.columns.find(x => x.name === c);
+      if (v === null || v === undefined) return `<td class="null-val">NULL</td>`;
+      const s = String(v);
+
+      // Status badge
+      if (c === 'status' || c === 'type') {
+        return `<td><span class="status-badge status-${escHtml(s.toLowerCase())}">${escHtml(s)}</span></td>`;
+      }
+      // Boolean
+      if (col && isBoolCol(col)) {
+        const yes = parseInt(v) === 1;
+        return `<td class="${yes?'bool-true':'bool-false'}">${yes ? '✓ Yes' : '✗ No'}</td>`;
+      }
+      // PK (UUID)
+      if (col && col.pk > 0 && s.length > 20) {
+        return `<td class="pk-val" title="${escHtml(s)}">${s.slice(0,8)}…</td>`;
+      }
+      // Long text
+      if (s.length > 80) {
+        return `<td title="${escHtml(s)}">${escHtml(trunc(s, 60))}</td>`;
+      }
+      return `<td title="${escHtml(s)}">${escHtml(s)}</td>`;
+    }).join('');
+
+    return `<tr data-pk="${escHtml(pkKey)}" class="${chk?'table-active':''}">
+      <td class="tbl-check"><input type="checkbox" class="row-check" ${chk?'checked':''} onchange="toggleRow(this,'${escHtml(pkKey)}')"/></td>
+      ${cells}
+      <td class="tbl-actions">
+        <div class="row-actions">
+          <button class="btn btn-icon-sm" title="View" onclick="showViewModal(${i})"><i class="bi bi-eye"></i></button>
+          <button class="btn btn-icon-sm" title="Edit" onclick="showEditModal(${i})"><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-icon-sm btn-danger" title="Delete" onclick="showDeleteModal(${i})"><i class="bi bi-trash"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('dataBody').innerHTML = tbody;
+
+  renderPagination(total);
+}
+
+function renderPagination(total) {
+  const pages = Math.ceil(total / S.limit);
+  const cur   = S.page;
+  let html = `<span class="page-info">${((cur-1)*S.limit+1).toLocaleString()}–${Math.min(cur*S.limit,total).toLocaleString()} of ${total.toLocaleString()}</span>`;
+  html += `<button class="page-btn" onclick="loadData(${cur-1})" ${cur<=1?'disabled':''}><i class="bi bi-chevron-left"></i></button>`;
+
+  const start = Math.max(1, cur - 2);
+  const end   = Math.min(pages, cur + 2);
+  if (start > 1) { html += `<button class="page-btn" onclick="loadData(1)">1</button>`; if (start > 2) html += `<span style="padding:0 4px;color:var(--muted)">…</span>`; }
+  for (let p = start; p <= end; p++) html += `<button class="page-btn ${p===cur?'active':''}" onclick="loadData(${p})">${p}</button>`;
+  if (end < pages) { if (end < pages-1) html += `<span style="padding:0 4px;color:var(--muted)">…</span>`; html += `<button class="page-btn" onclick="loadData(${pages})">${pages}</button>`; }
+
+  html += `<button class="page-btn" onclick="loadData(${cur+1})" ${cur>=pages?'disabled':''}><i class="bi bi-chevron-right"></i></button>`;
+  html += `<div class="page-limit"><span style="font-size:.74rem;color:var(--muted)">Rows:</span>
+    <select onchange="S.limit=+this.value;loadData(1)">
+      ${[10,25,50,100].map(n=>`<option value="${n}" ${S.limit===n?'selected':''}>${n}</option>`).join('')}
+    </select></div>`;
+
+  document.getElementById('pagBar').innerHTML = html;
+}
+
+// ── SORT ────────────────────────────────────────────────────────
+function sortBy(col, dir) {
+  S.sortBy  = col;
+  S.sortDir = dir;
+  loadData(1);
+}
+
+// ── SEARCH ──────────────────────────────────────────────────────
+let searchTimer;
+function debounceSearch() {
+  S.search    = document.getElementById('dataSearch').value;
+  S.searchCol = document.getElementById('searchCol').value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadData(1), 350);
+}
+
+// ── CHECKBOXES ──────────────────────────────────────────────────
+function toggleAll(el) {
+  document.querySelectorAll('.row-check').forEach(cb => {
+    cb.checked = el.checked;
+    const pkKey = cb.closest('tr').dataset.pk;
+    if (el.checked) S.checked.add(pkKey);
+    else S.checked.delete(pkKey);
+    cb.closest('tr').classList.toggle('table-active', el.checked);
+  });
+  updateBulkBar();
+}
+function toggleRow(el, pkKey) {
+  if (el.checked) S.checked.add(pkKey);
+  else S.checked.delete(pkKey);
+  el.closest('tr').classList.toggle('table-active', el.checked);
+  const allChecked = document.querySelectorAll('.row-check').length === S.checked.size;
+  const ca = document.getElementById('checkAll');
+  if (ca) ca.checked = allChecked;
+  updateBulkBar();
+}
+function clearChecks() {
+  S.checked = new Set();
+  document.querySelectorAll('.row-check').forEach(cb => { cb.checked = false; cb.closest('tr').classList.remove('table-active'); });
+  const ca = document.getElementById('checkAll');
+  if (ca) ca.checked = false;
+  updateBulkBar();
+}
+function updateBulkBar() {
+  const n   = S.checked.size;
+  const bar = document.getElementById('bulkBar');
+  bar.classList.toggle('visible', n > 0);
+  document.getElementById('bulkCount').textContent = `${n} selected`;
+}
+
+// ── STRUCTURE ────────────────────────────────────────────────────
+function renderStructure() {
+  if (!S.schema) return;
+  const { columns, foreignKeys, indexes, createSql } = S.schema;
+  const fkMap = {};
+  foreignKeys.forEach(fk => { fkMap[fk.from] = fk; });
+
+  document.getElementById('structBody').innerHTML = columns.map((c, i) => `
+    <tr>
+      <td style="color:var(--muted);font-size:.72rem">${i+1}</td>
+      <td style="font-weight:600;font-family:monospace;font-size:.8rem">
+        ${c.pk ? '<i class="bi bi-key-fill" style="color:#ca8a04" title="Primary Key"></i> ' : ''}${c.name}
+      </td>
+      <td><span class="badge badge-type">${c.type||'TEXT'}</span></td>
+      <td>${c.notnull ? '<span class="badge badge-nn">NOT NULL</span>' : '<span style="color:#94a3b8;font-size:.75rem">nullable</span>'}</td>
+      <td>
+        ${c.pk ? '<span class="badge badge-pk">PK</span>' : ''}
+        ${fkMap[c.name] ? '<span class="badge badge-fk">FK</span>' : ''}
+      </td>
+      <td>${c.dflt_value != null ? `<span class="badge badge-def">${escHtml(c.dflt_value)}</span>` : '<span style="color:#94a3b8">—</span>'}</td>
+      <td>${fkMap[c.name] ? `<span class="fk-arrow"><i class="bi bi-arrow-right"></i>${fkMap[c.name].table}.${fkMap[c.name].to}</span>` : ''}</td>
+    </tr>`).join('');
+
+  const idxBody = document.getElementById('indexBody');
+  if (indexes.length) {
+    document.getElementById('indexCard').style.display = '';
+    idxBody.innerHTML = indexes.map(idx => `
+      <tr>
+        <td style="font-family:monospace;font-size:.77rem">${idx.name}</td>
+        <td>${idx.columns.map(c=>`<span class="badge badge-type">${c}</span>`).join(' ')}</td>
+        <td>${idx.unique ? '<span class="badge badge-uni">UNIQUE</span>' : '<span class="badge badge-idx">INDEX</span>'}</td>
+      </tr>`).join('');
+  } else {
+    document.getElementById('indexCard').style.display = 'none';
+  }
+
+  document.getElementById('createSqlBox').textContent = createSql;
+}
+
+// ── RECORD MODAL (Add / Edit) ──────────────────────────────────
+function buildForm(schema, rowData=null) {
+  const isEdit = rowData !== null;
+  const fkMap = {};
+  schema.foreignKeys.forEach(fk => { fkMap[fk.from] = fk; });
+
+  const skip = isEdit
+    ? ['created_at','updated_at','submitted_at']
+    : [];
+
+  const fields = schema.columns
+    .filter(c => !skip.includes(c.name))
+    .map(c => {
+      const isPk    = c.pk > 0;
+      const val     = rowData ? (rowData[c.name] != null ? rowData[c.name] : '') : (c.dflt_value || '');
+      const isAuto  = isPk && !isEdit;
+      const isBool  = isBoolCol(c);
+      const isLong  = isLongText(c.name);
+      const isTs    = isTimestamp(c.name) && c.name !== 'date';
+      const isReq   = c.notnull && !c.dflt_value && !isPk;
+      const fk      = fkMap[c.name];
+
+      let typeHint = '';
+      if (isPk) typeHint = `<span class="lbl-badge badge-pk">${isAuto ? 'auto UUID' : 'PK'}</span>`;
+      else if (fk) typeHint = `<span class="lbl-badge badge-fk">→${fk.table}</span>`;
+      else if (isBool) typeHint = `<span class="lbl-badge" style="background:#ede9fe;color:#5b21b6">bool</span>`;
+
+      let input = '';
+      if (isAuto) {
+        input = `<input class="field-input" id="f_${c.name}" value="(auto-generated)" disabled/>`;
+      } else if (isBool) {
+        const checked = parseInt(val) === 1 || val === true || val === 'true';
+        input = `<div class="field-check-row">
+          <input type="checkbox" id="f_${c.name}" ${checked?'checked':''} value="1"/>
+          <label for="f_${c.name}">${c.name.replace('is_','').replace('has_','').replace(/_/g,' ')}</label>
+        </div>`;
+      } else if (c.name === 'status') {
+        const opts = ['active','inactive','draft','published','unpublished','new','read','responded','spam','pending_verification','cancelled','completed','unsubscribed','suspended'];
+        input = `<select class="field-input field-select" id="f_${c.name}">
+          ${opts.map(o=>`<option value="${o}" ${String(val)===o?'selected':''}>${o}</option>`).join('')}
+          <option value="${val}" ${!opts.includes(val)?'selected':''}>${val||'(select)'}</option>
+        </select>`;
+      } else if (isLong) {
+        input = `<textarea class="field-input field-textarea" id="f_${c.name}">${escHtml(String(val))}</textarea>`;
+      } else if (c.type.toUpperCase() === 'INTEGER') {
+        input = `<input class="field-input" type="number" id="f_${c.name}" value="${escHtml(String(val))}" ${isReq?'required':''}/>`;
+      } else if (c.type.toUpperCase() === 'REAL') {
+        input = `<input class="field-input" type="number" step="any" id="f_${c.name}" value="${escHtml(String(val))}" ${isReq?'required':''}/>`;
+      } else {
+        input = `<input class="field-input" type="text" id="f_${c.name}" value="${escHtml(String(val))}" ${isReq?'required':''}/>`;
+      }
+
+      return `<div class="field-group">
+        <label class="field-label" for="f_${c.name}">
+          ${c.name} ${isReq?'<span class="req">*</span>':''} ${typeHint}
+        </label>
+        ${input}
+        ${fk ? `<div class="field-hint">References <strong>${fk.table}.${fk.to}</strong></div>` : ''}
+      </div>`;
+    });
+
+  return fields.join('');
+}
+
+function showAddModal() {
+  if (!S.schema) return;
+  S.editMode = false;
+  S.editPk   = null;
+  document.getElementById('recordModalTitle').innerHTML = `<i class="bi bi-plus-circle text-primary"></i> Add Record — ${S.activeTable}`;
+  document.getElementById('recordModalSaveLbl').textContent = 'Insert Record';
+  document.getElementById('recordModalBody').innerHTML = buildForm(S.schema, null);
+  openModal('recordModal');
+}
+
+function showEditModal(rowIdx) {
+  if (!S.schema) return;
+  const row = window._rowCache[rowIdx];
+  if (!row) return;
+  S.editMode = true;
+  S.editPk   = getPkValue(row);
+  document.getElementById('recordModalTitle').innerHTML = `<i class="bi bi-pencil-square text-primary"></i> Edit Record — ${S.activeTable}`;
+  document.getElementById('recordModalSaveLbl').textContent = 'Save Changes';
+  document.getElementById('recordModalBody').innerHTML = buildForm(S.schema, row);
+  openModal('recordModal');
+}
+
+async function saveRecord() {
+  if (!S.schema) return;
+  const btn = document.getElementById('recordModalSave');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;display:inline-block;vertical-align:middle"></div> Saving…';
+
+  try {
+    const formData = {};
+    S.schema.columns.forEach(c => {
+      const el = document.getElementById(`f_${c.name}`);
+      if (!el || el.disabled) return;
+      if (el.type === 'checkbox') { formData[c.name] = el.checked ? 1 : 0; return; }
+      formData[c.name] = el.value;
+    });
+
+    if (S.editMode) {
+      await api(`${BASE}/tables/${S.activeTable}/rows`, {
+        method: 'PUT',
+        body: JSON.stringify({ pk: S.editPk, data: formData }),
+      });
+      toast('Record updated successfully', 'ok');
+    } else {
+      await api(`${BASE}/tables/${S.activeTable}/rows`, {
+        method: 'POST',
+        body: JSON.stringify(formData),
+      });
+      toast('Record inserted successfully', 'ok');
+    }
+
+    closeModal('recordModal');
+    await loadData(S.page);
+    await refreshSidebarCounts();
+  } catch(e) {
+    toast(e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-check-lg"></i> <span id="recordModalSaveLbl">${S.editMode ? 'Save Changes' : 'Insert Record'}</span>`;
+  }
+}
+
+// ── VIEW MODAL ───────────────────────────────────────────────────
+function showViewModal(rowIdx) {
+  const row = window._rowCache[rowIdx];
+  if (!row) return;
+  const pk  = getPkValue(row);
+
+  document.getElementById('viewModalBody').innerHTML = `
+    <div class="view-grid">
+      ${Object.entries(row).map(([k, v]) => {
+        const isNull = v === null || v === undefined;
+        const s = isNull ? '' : String(v);
+        const isLong = s.length > 100;
+        return `<div class="view-row">
+          <div class="view-key">${escHtml(k)}</div>
+          <div class="view-val ${isNull?'null-val':''} ${isLong?'long-val':''}">
+            ${isNull ? 'NULL' : escHtml(s)}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  document.getElementById('viewEditBtn').onclick = () => {
+    closeModal('viewModal');
+    showEditModal(rowIdx);
+  };
+  openModal('viewModal');
+}
+
+// ── DELETE MODAL ─────────────────────────────────────────────────
+function showDeleteModal(rowIdx) {
+  const row = window._rowCache[rowIdx];
+  if (!row) return;
+  S.deletePk = getPkValue(row);
+  const preview = Object.entries(S.deletePk).map(([k,v]) => `${k}: ${v}`).join('\n');
+  document.getElementById('delPreview').textContent = preview;
+  openModal('deleteModal');
+}
+
+async function confirmDelete() {
+  if (!S.deletePk || !S.activeTable) return;
+  const btn = document.getElementById('delConfirmBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;display:inline-block;vertical-align:middle"></div> Deleting…';
+  try {
+    await api(`${BASE}/tables/${S.activeTable}/rows`, {
+      method: 'DELETE',
+      body: JSON.stringify(S.deletePk),
+    });
+    toast('Record deleted', 'ok');
+    closeModal('deleteModal');
+    await loadData(S.page);
+    await refreshSidebarCounts();
+  } catch(e) {
+    toast(e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-trash"></i> Delete Record';
+  }
+}
+
+// ── BULK DELETE ──────────────────────────────────────────────────
+function bulkDelete() {
+  if (!S.checked.size) return;
+  document.getElementById('bulkDelTitle').textContent = `Delete ${S.checked.size} record(s)?`;
+  openModal('bulkDeleteModal');
+}
+
+async function confirmBulkDelete() {
+  const pks = [...S.checked].map(k => JSON.parse(k));
+  closeModal('bulkDeleteModal');
+  let deleted = 0;
+  for (const pk of pks) {
+    try {
+      await api(`${BASE}/tables/${S.activeTable}/rows`, { method:'DELETE', body: JSON.stringify(pk) });
+      deleted++;
+    } catch { /* continue */ }
+  }
+  toast(`${deleted} record(s) deleted`, deleted === pks.length ? 'ok' : 'warn');
+  S.checked = new Set();
+  updateBulkBar();
+  await loadData(S.page);
+  await refreshSidebarCounts();
+}
+
+// ── SIDEBAR COUNT REFRESH ─────────────────────────────────────────
+async function refreshSidebarCounts() {
+  try {
+    const j = await api(`${BASE}/overview`);
+    const d = j.data;
+    d.tables.forEach(t => {
+      const el = document.getElementById(`cnt-${t.name}`);
+      if (el) el.textContent = t.rowCount.toLocaleString();
+    });
+    document.getElementById('sbMeta').textContent = `${d.tableCount} tables · ${d.totalRows.toLocaleString()} rows`;
+    document.getElementById('dbPillText').textContent = `SQLite · ${d.dbSize}`;
+  } catch { /* silent */ }
+}
+
+// ── AUTO-REFRESH ──────────────────────────────────────────────────
+function stopAutoRefresh() {
+  clearInterval(S.arTimer);
+  S.arTimer = null;
+  document.getElementById('arBadge').classList.remove('on');
+}
+function setAutoRefresh(ms) {
+  stopAutoRefresh();
+  if (!ms || ms === '0') return;
+  document.getElementById('arBadge').classList.add('on');
+  S.arTimer = setInterval(async () => {
+    if (S.activeTable) await loadData(S.page);
+    else await refreshSidebarCounts();
+    markSync();
+  }, parseInt(ms));
+}
+
+async function refreshAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('btn-spinning');
+  try {
+    await loadSidebar(true);
+    if (S.activeTable) await loadData(S.page);
+    toast('Data refreshed', 'ok');
+  } finally {
+    btn.classList.remove('btn-spinning');
+  }
+}
+
+// ── SQL ───────────────────────────────────────────────────────────
+function prefillQuery() {
+  if (S.activeTable) {
+    document.getElementById('tblSqlInput').value = `SELECT * FROM "${S.activeTable}" LIMIT 50;`;
+  }
+}
+
+async function runTableQuery() {
+  const sql = document.getElementById('tblSqlInput').value.trim();
+  if (!sql) return;
+  document.getElementById('tblSqlResult').innerHTML = `<div class="tbl-loading"><div class="spinner"></div> Running…</div>`;
+  try {
+    const j = await api(`${BASE}/query`, { method:'POST', body: JSON.stringify({ sql }) });
+    renderQueryResult(j.data, 'tblSqlResult');
+  } catch(e) {
+    document.getElementById('tblSqlResult').innerHTML =
+      `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;font-size:.8rem;color:#dc2626;margin-top:10px">${escHtml(e.message)}</div>`;
+  }
+}
+
+async function runQuery() {
+  const sql = document.getElementById('sqlInput').value.trim();
+  if (!sql) return;
+  document.getElementById('sqlResult').innerHTML = `<div class="tbl-loading"><div class="spinner"></div> Running…</div>`;
+  try {
+    const j = await api(`${BASE}/query`, { method:'POST', body: JSON.stringify({ sql }) });
+    renderQueryResult(j.data, 'sqlResult');
+  } catch(e) {
+    document.getElementById('sqlResult').innerHTML =
+      `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;font-size:.8rem;color:#dc2626;margin-top:10px">${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderQueryResult(data, elId) {
+  const el = document.getElementById(elId);
+  if (!data.rows.length) {
+    el.innerHTML = `<div style="padding:12px;text-align:center;color:var(--muted);font-size:.82rem;margin-top:10px">✓ Query returned 0 rows</div>`;
+    return;
+  }
+  const head = data.columns.map(c => `<th>${escHtml(c)}</th>`).join('');
+  const rows = data.rows.map(row => `<tr>${data.columns.map(c => {
+    const v = row[c];
+    return `<td title="${escHtml(String(v??''))}">${v==null?'<span class="null-val">NULL</span>':escHtml(trunc(String(v)))}</td>`;
+  }).join('')}</tr>`).join('');
+  el.innerHTML = `
+    <div style="margin-top:12px">
+      <div style="font-size:.74rem;color:var(--muted);margin-bottom:8px">${data.total.toLocaleString()} row(s)</div>
+      <div class="tbl-wrap"><div class="tbl-overflow"><table class="data-tbl"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>
+    </div>`;
+}
+
+// ── MODAL HELPERS ─────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ESC to close
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(el => el.classList.remove('open'));
+});
+
+// ── INIT ──────────────────────────────────────────────────────────
+(async function init() {
+  await loadSidebar(false);
+})();
+</script>
+</body>
+</html>

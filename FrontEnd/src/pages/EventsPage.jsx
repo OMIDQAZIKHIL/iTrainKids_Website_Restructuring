@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft, Download, MessageCircle, ChevronRight,
   Calendar, MapPin, Clock, Users, ExternalLink, ChevronDown,
-  Loader, AlertCircle,
+  Loader, AlertCircle, Paperclip, FileText,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -50,6 +50,46 @@ function SectionHead({ eyebrow, title, sub, color }) {
       <h2 className="ev-sec-title">{title}</h2>
       {sub && <p className="ev-sec-sub">{sub}</p>}
     </div>
+  );
+}
+
+/* ── Attachment item ─────────────────────────────────────────── */
+function AttachmentItem({ att }) {
+  const isImage = att.file_type === 'image';
+  const isPdf   = att.file_type === 'pdf';
+  const bytes   = att.file_size_bytes || 0;
+  const sizeStr = bytes > 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : bytes > 1024
+      ? `${(bytes / 1024).toFixed(0)} KB`
+      : bytes > 0 ? `${bytes} B` : '';
+
+  return (
+    <a
+      href={`${API_BASE}${att.file_url}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`cmsev-attach-item cmsev-attach-${att.file_type || 'document'}`}
+      title={att.original_name}
+    >
+      {isImage ? (
+        <img
+          src={`${API_BASE}${att.file_url}`}
+          alt={att.original_name}
+          className="cmsev-attach-preview"
+          loading="lazy"
+        />
+      ) : (
+        <div className="cmsev-attach-icon">
+          {isPdf ? <FileText size={20} /> : <Paperclip size={20} />}
+        </div>
+      )}
+      <div className="cmsev-attach-info">
+        <span className="cmsev-attach-name">{att.original_name}</span>
+        {sizeStr && <span className="cmsev-attach-size">{sizeStr}</span>}
+      </div>
+      <Download size={13} className="cmsev-attach-dl" />
+    </a>
   );
 }
 
@@ -120,14 +160,35 @@ function EventCard({ event }) {
         {/* Gallery thumbnails */}
         {event.gallery?.length > 0 && (
           <div className="cmsev-gallery">
-            {event.gallery.slice(0, 4).map((url, i) => (
-              <div key={i} className="cmsev-gallery-thumb">
-                <img src={`${API_BASE}${url}`} alt="" loading="lazy" />
-                {i === 3 && event.gallery.length > 4 && (
-                  <div className="cmsev-gallery-more">+{event.gallery.length - 4}</div>
+            {event.gallery.slice(0, 6).map((url, i) => (
+              <a
+                key={i}
+                href={`${API_BASE}${url}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cmsev-gallery-thumb"
+              >
+                <img src={`${API_BASE}${url}`} alt={`Photo ${i + 1}`} loading="lazy" />
+                {i === 5 && event.gallery.length > 6 && (
+                  <div className="cmsev-gallery-more">+{event.gallery.length - 6}</div>
                 )}
-              </div>
+              </a>
             ))}
+          </div>
+        )}
+
+        {/* Attachments */}
+        {event.attachments?.length > 0 && (
+          <div className="cmsev-attachments">
+            <div className="cmsev-attach-header">
+              <Paperclip size={13} />
+              <span>Attachments ({event.attachments.length})</span>
+            </div>
+            <div className="cmsev-attach-list">
+              {event.attachments.map((att, i) => (
+                <AttachmentItem key={att.id || i} att={att} />
+              ))}
+            </div>
           </div>
         )}
 

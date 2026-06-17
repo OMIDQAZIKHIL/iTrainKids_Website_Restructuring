@@ -12,6 +12,10 @@ const adminApi = axios.create({
 adminApi.interceptors.request.use((config) => {
   const token = sessionStorage.getItem('adminToken') || localStorage.getItem('adminToken');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Let the browser set Content-Type for FormData (includes the multipart boundary)
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type'];
+  }
   return config;
 });
 

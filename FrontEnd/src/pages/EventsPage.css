@@ -390,21 +390,24 @@
 /* Banner */
 .cmsev-banner {
   position: relative;
-  aspect-ratio: 16 / 9;
-  background: linear-gradient(135deg, #e8f0ff 0%, #dce8ff 100%);
+  aspect-ratio: 16 / 8;
+  background: linear-gradient(135deg, #c8d9f5 0%, #dce8ff 100%);
   overflow: hidden;
   flex-shrink: 0;
+  min-height: 200px;
 }
 .cmsev-banner img {
   width: 100%; height: 100%;
   object-fit: cover;
+  display: block;
   transition: transform 0.4s ease;
 }
-.cmsev-card:hover .cmsev-banner img { transform: scale(1.03); }
+.cmsev-card:hover .cmsev-banner img { transform: scale(1.04); }
 .cmsev-banner-placeholder {
   width: 100%; height: 100%;
-  display: flex; align-items: center; justify-content: center;
-  color: #0a55c5; opacity: 0.25;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; color: #0a55c5; opacity: 0.2;
+  font-size: 13px; font-weight: 600;
 }
 .cmsev-featured-tag {
   position: absolute; top: 12px; left: 12px;
@@ -413,6 +416,7 @@
   font-size: 11px; font-weight: 800;
   padding: 4px 12px; border-radius: 20px;
   backdrop-filter: blur(4px);
+  letter-spacing: .03em;
 }
 
 /* Card body */
@@ -450,23 +454,83 @@
 
 /* Gallery strip */
 .cmsev-gallery {
-  display: flex; gap: 6px; flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
 }
 .cmsev-gallery-thumb {
   position: relative;
-  width: 64px; height: 64px; border-radius: 8px; overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
   flex-shrink: 0;
   background: #e8f0ff;
+  display: block;
+  transition: transform 0.18s ease;
 }
+.cmsev-gallery-thumb:hover { transform: scale(1.04); }
 .cmsev-gallery-thumb img {
-  width: 100%; height: 100%; object-fit: cover;
+  width: 100%; height: 100%; object-fit: cover; display: block;
 }
 .cmsev-gallery-more {
   position: absolute; inset: 0;
-  background: rgba(0,55,122,0.65);
-  color: #fff; font-size: 13px; font-weight: 800;
+  background: rgba(0,55,122,0.68);
+  color: #fff; font-size: 14px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
+  letter-spacing: .02em;
 }
+
+/* Attachments */
+.cmsev-attachments {
+  border-top: 1px solid #e8f0ff;
+  padding-top: 12px;
+}
+.cmsev-attach-header {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  color: #6b87ae; margin-bottom: 10px;
+}
+.cmsev-attach-list {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cmsev-attach-item {
+  display: flex; align-items: center; gap: 10px;
+  border-radius: 10px; padding: 8px 10px;
+  text-decoration: none;
+  border: 1px solid #e2ecf9;
+  background: #f5f8ff;
+  transition: background 0.15s, border-color 0.15s;
+  overflow: hidden;
+}
+.cmsev-attach-item:hover {
+  background: #e8f0ff;
+  border-color: #b0c8f0;
+}
+/* Image attachment — square thumbnail on left */
+.cmsev-attach-preview {
+  width: 52px; height: 52px; flex-shrink: 0;
+  object-fit: cover; border-radius: 8px; display: block;
+  background: #e8f0ff;
+}
+/* PDF / doc icon block */
+.cmsev-attach-icon {
+  width: 40px; height: 40px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  background: #eff4ff;
+  color: #0a55c5;
+}
+.cmsev-attach-pdf .cmsev-attach-icon { background: #fff0f0; color: #e53e3e; }
+.cmsev-attach-info {
+  display: flex; flex-direction: column; gap: 2px; flex: 1; overflow: hidden;
+}
+.cmsev-attach-name {
+  font-size: 13px; font-weight: 600; color: #1e3a5f;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cmsev-attach-size { font-size: 11px; color: #7390b0; }
+.cmsev-attach-dl { flex-shrink: 0; color: #0a55c5; opacity: 0.6; transition: opacity 0.15s; }
+.cmsev-attach-item:hover .cmsev-attach-dl { opacity: 1; }
 
 /* Action button */
 .cmsev-actions { margin-top: auto; padding-top: 8px; }
@@ -490,9 +554,12 @@
 /* Responsive */
 @media (max-width: 900px) {
   .cmsev-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  .cmsev-gallery { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 }
 @media (max-width: 600px) {
   .cmsev-grid { grid-template-columns: 1fr; gap: 16px; }
   .cmsev-body { padding: 18px; }
   .cmsev-title { font-size: 16px; }
+  .cmsev-gallery { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .cmsev-banner { min-height: 160px; }
 }

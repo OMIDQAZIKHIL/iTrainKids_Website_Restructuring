@@ -43,7 +43,7 @@ export default function EventsPage() {
       if (filter !== 'all') params.status = filter;
       if (search) params.search = search;
       const res = await adminApi.get('/events', { params });
-      setEvents(res.data.data || []);
+      setEvents(res.data || []);
     } catch {
       setError('Failed to load events.');
     } finally {

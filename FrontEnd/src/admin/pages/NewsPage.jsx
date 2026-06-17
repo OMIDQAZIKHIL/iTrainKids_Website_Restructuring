@@ -41,8 +41,8 @@ export default function NewsPage() {
       if (catFilter !== 'all') params.category = catFilter;
       if (search)              params.search   = search;
       const res = await adminApi.get('/news', { params });
-      setPosts(res.data.data || []);
-      setCategories(res.data.categories || []);
+      setPosts(res.data || []);
+      setCategories(res.categories || []);
     } catch {
       setError('Failed to load posts.');
     } finally {

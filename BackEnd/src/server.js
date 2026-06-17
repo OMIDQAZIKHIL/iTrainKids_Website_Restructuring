@@ -1,87 +1,99 @@
 require('dotenv').config();
-const express    = require('express');
-const cors       = require('cors');
-const helmet     = require('helmet');
-const morgan     = require('morgan');
-const rateLimit  = require('express-rate-limit');
-const cookieParser = require('cookie-parser');
-const path       = require('path');
 
-const contactRoutes     = require('./routes/contact');
-const coursesRoutes     = require('./routes/courses');
-const newsletterRoutes  = require('./routes/newsletter');
+// ── Database: initialise tables + seed data on first run ──────
+const { init } = require('./config/initDb');
+init();
+
+const express     = require('express');
+const cors        = require('cors');
+const helmet      = require('helmet');
+const morgan      = require('morgan');
+const rateLimit   = require('express-rate-limit');
+const cookieParser = require('cookie-parser');
+const path        = require('path');
+
+const contactRoutes      = require('./routes/contact');
+const coursesRoutes      = require('./routes/courses');
+const newsletterRoutes   = require('./routes/newsletter');
 const publicEventsRoutes = require('./routes/events');
-const adminAuthRoutes   = require('./routes/admin/auth');
-const adminDashRoutes   = require('./routes/admin/dashboard');
-const adminEventsRoutes = require('./routes/admin/events');
-const adminNewsRoutes   = require('./routes/admin/news');
-const adminMediaRoutes  = require('./routes/admin/media');
+const adminAuthRoutes    = require('./routes/admin/auth');
+const adminDashRoutes    = require('./routes/admin/dashboard');
+const adminEventsRoutes  = require('./routes/admin/events');
+const adminNewsRoutes    = require('./routes/admin/news');
+const adminMediaRoutes   = require('./routes/admin/media');
+const dbViewerRoutes     = require('./routes/dbViewer');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
 
-// Security headers (relax for file preview)
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+// ── Security headers (relaxed for file preview + DB viewer) ───
+app.use(helmet({
+  crossOriginResourcePolicy:  { policy: 'cross-origin' },
+  contentSecurityPolicy: false,   // DB viewer loads Bootstrap from CDN
+}));
 app.use(morgan('dev'));
 app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Serve uploaded files as static
+// ── Static files ───────────────────────────────────────────────
 app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
+app.use('/public',  express.static(path.join(__dirname, '../public')));
 
-// CORS
+// ── CORS ───────────────────────────────────────────────────────
 app.use(cors({
-  origin: [process.env.FRONTEND_URL || 'http://localhost:3000'],
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true,
+  origin:         [process.env.FRONTEND_URL || 'http://localhost:3000'],
+  methods:        ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization'],
+  credentials:    true,
 }));
 
-// Global rate limit
+// ── Rate limiting ──────────────────────────────────────────────
 app.use('/api/', rateLimit({
   windowMs: 15 * 60 * 1000, max: 500,
-  message: { success: false, message: 'Too many requests, please try again later.' },
+  message:  { success: false, message: 'Too many requests, please try again later.' },
 }));
-
-// Contact form rate limit
 const contactLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, max: 5,
-  message: { success: false, message: 'Too many contact requests. Try again in an hour.' },
+  message:  { success: false, message: 'Too many contact requests. Try again in an hour.' },
 });
 
-// ── Public routes ─────────────────────────────────────────────────
+// ── Public routes ──────────────────────────────────────────────
 app.use('/api/contact',    contactLimiter, contactRoutes);
 app.use('/api/courses',    coursesRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 app.use('/api/events',     publicEventsRoutes);
 
-// ── Admin routes ──────────────────────────────────────────────────
+// ── Admin routes ───────────────────────────────────────────────
 app.use('/api/admin/auth',      adminAuthRoutes);
 app.use('/api/admin/dashboard', adminDashRoutes);
 app.use('/api/admin/events',    adminEventsRoutes);
 app.use('/api/admin/news',      adminNewsRoutes);
 app.use('/api/admin/media',     adminMediaRoutes);
 
-// Health check
-app.get('/api/health', (_, res) =>
+// ── Database viewer (browser UI) ──────────────────────────────
+app.use('/db-viewer', dbViewerRoutes);
+
+// ── Health check ───────────────────────────────────────────────
+app.get('/api/health', (_req, res) =>
   res.json({ success: true, message: 'iTrainKids API running', timestamp: new Date().toISOString() })
 );
 
-// 404
+// ── 404 & Error handler ────────────────────────────────────────
 app.use((req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
-
-// Error handler
-app.use((err, req, res, next) => {
+app.use((err, _req, res, _next) => {
   console.error(err.stack);
-  if (err.message?.includes('File type not allowed')) {
+  if (err.message?.includes('File type not allowed'))
     return res.status(415).json({ success: false, message: err.message });
-  }
-  if (err.code === 'LIMIT_FILE_SIZE') {
+  if (err.code === 'LIMIT_FILE_SIZE')
     return res.status(413).json({ success: false, message: 'File too large. Maximum size is 50MB.' });
-  }
   res.status(err.status || 500).json({ success: false, message: err.message || 'Internal server error' });
 });
 
-app.listen(PORT, () => console.log(`🚀 iTrainKids API → http://localhost:${PORT}`));
+app.listen(PORT, () => {
+  console.log(`\n🚀 iTrainKids API     → http://localhost:${PORT}/api/health`);
+  console.log(`🗄️  Database Viewer   → http://localhost:${PORT}/db-viewer`);
+  console.log(`📁 Uploads served    → http://localhost:${PORT}/uploads\n`);
+});
+
 module.exports = app;

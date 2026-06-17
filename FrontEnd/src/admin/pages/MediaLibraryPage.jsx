@@ -111,8 +111,8 @@ export default function MediaLibraryPage() {
         adminApi.get('/media', { params }),
         adminApi.get('/media/folders'),
       ]);
-      setFiles(filesRes.data.data || []);
-      setFolders(foldersRes.data.data || []);
+      setFiles(filesRes.data || []);
+      setFolders(foldersRes.data || []);
     } catch {
       setError('Failed to load media files.');
     } finally {

@@ -1,34 +1,18 @@
 const { validationResult } = require('express-validator');
 const { v4: uuidv4 } = require('uuid');
-
-// In-memory store (replace with DB in production)
-const submissions = [];
+const db = require('../config/db');
 
 const submitContact = (req, res) => {
   const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(422).json({ success: false, errors: errors.array() });
-  }
+  if (!errors.isEmpty()) return res.status(422).json({ success:false, errors:errors.array() });
 
   const { name, email, phone, message, course } = req.body;
-  const submission = {
-    id: uuidv4(),
-    name, email, phone: phone || null,
-    message, course: course || null,
-    submittedAt: new Date().toISOString(),
-    status: 'new',
-  };
+  const id = uuidv4();
+  db.prepare(`INSERT INTO contact_submissions (id,name,email,phone,course_interest,message,source_page,status) VALUES (?,?,?,?,?,?,?,?)`)
+    .run(id, name, email, phone||null, course||null, message, 'contact_page', 'new');
 
-  submissions.push(submission);
-  console.log('📩 New contact submission:', submission);
-
-  // In production: send email via nodemailer or save to DB here
-
-  res.status(201).json({
-    success: true,
-    message: "Thank you! We'll be in touch within 24 hours.",
-    id: submission.id,
-  });
+  console.log('📩 New contact submission:', { id, name, email });
+  res.status(201).json({ success:true, message:"Thank you! We'll be in touch within 24 hours.", id });
 };
 
-module.exports = { submitContact, submissions };
+module.exports = { submitContact };
