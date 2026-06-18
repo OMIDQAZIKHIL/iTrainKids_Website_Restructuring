@@ -1,8 +1,13 @@
 .method { padding: 96px 0; background: var(--bg-1); }
 .method-inner {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start;
+  display: grid; grid-template-columns: 1fr; gap: 80px; align-items: start; max-width: 900px; margin: 0 auto;
 }
-.method-left .section-sub { margin-top: 14px; margin-bottom: 32px; }
+.method-left { text-align: center; }
+.method-left .eyebrow { display: inline-block; margin-bottom: 16px; color: #0a55c5; }
+.method-left .section-heading { margin-bottom: 24px; color: #0a55c5; }
+.method-left .section-heading .accent { color: #ffc700; }
+.method-left .section-sub { margin-top: 14px; margin-bottom: 32px; margin-left: auto; margin-right: auto; max-width: 700px; }
+.method-left .btn { display: inline-block; margin-bottom: 48px; }
 .method-cards { display: flex; flex-direction: column; gap: 14px; }
 .mc {
   display: flex; gap: 16px; align-items: flex-start;

@@ -73,30 +73,6 @@ export default function LocationPage() {
                 ))}
               </div>
             </div>
-
-            <div className="location-hero-panel">
-              {/* Modern branded header */}
-              <div className="lp-panel-banner">
-                <div className="lp-panel-banner-icon"><MapPin size={18} /></div>
-                <div>
-                  <div className="lp-panel-banner-title">{location.title}</div>
-                  <div className="lp-panel-banner-sub">{location.eyebrow}</div>
-                </div>
-              </div>
-
-              {/* Stat cards */}
-              <div className="location-detail-stats">
-                {STAT_META.map(({ key, label, icon: Icon, color }) => (
-                  <StatCard
-                    key={key}
-                    label={label}
-                    value={location[key]}
-                    Icon={Icon}
-                    color={color}
-                  />
-                ))}
-              </div>
-            </div>
           </div>
         </section>
 
@@ -153,28 +129,6 @@ export default function LocationPage() {
             </div>
           </div>
         </section>
-
-        {location.related?.length ? (
-          <section className="location-related-section">
-            <div className="wrap">
-              <div className="location-section-head">
-                <div>
-                  <div className="eyebrow">Explore more</div>
-                  <h2 className="section-heading">Related location pages</h2>
-                </div>
-                <Link to="/locations" className="section-back-link">Back to worldwide overview</Link>
-              </div>
-              <div className="location-related-grid">
-                {location.related.map(item => (
-                  <Link key={item.slug} to={item.slug === 'locations' ? '/locations' : `/locations/${item.slug}`} className="location-related-card">
-                    <span>{item.label}</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-        ) : null}
       </main>
 
       <Footer />

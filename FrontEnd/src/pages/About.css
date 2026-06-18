@@ -7,7 +7,7 @@
 ───────────────────────────────────────── */
 .ab-hero {
   position: relative;
-  padding: 110px 0 72px;
+  padding: 80px 0 48px;
   overflow: hidden;
   background:
     linear-gradient(150deg, rgba(0,55,122,0.86) 0%, rgba(0,45,101,0.82) 45%, rgba(0,26,74,0.90) 100%),
@@ -39,18 +39,32 @@
 
 .ab-hero-inner {
   position: relative; z-index: 1;
-  display: grid; grid-template-columns: 1.1fr .9fr;
-  gap: 52px; align-items: center;
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 32px; align-items: start;
 }
 
 /* Left */
-.ab-eyebrow {
-  display: inline-flex; align-items: center; gap: 8px;
+.ab-back-link {
+  display: flex; align-items: center; gap: 8px;
   font-family: var(--font-display);
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
-  color: #ffc700; margin-bottom: 16px;
+  font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em;
+  color: #fff; text-decoration: none;
+  margin-top: 16px; margin-bottom: 28px; padding: 8px 0;
+  transition: all var(--t) var(--ease);
+  width: fit-content;
 }
-.ab-eyebrow::before { content: ''; width: 20px; height: 2px; background: #ffc700; border-radius: 1px; }
+.ab-back-link:hover {
+  color: #ffc700;
+  transform: translateX(-4px);
+}
+.ab-eyebrow {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-display);
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+  color: #ffc700; margin-bottom: 20px; margin-top: 8px;
+  width: fit-content;
+}
+.ab-eyebrow::before { content: ''; width: 20px; height: 2px; background: #ffc700; border-radius: 1px; margin-right: 6px; }
 .ab-eyebrow--light { color: #ffc700; }
 .ab-eyebrow--light::before { background: #ffc700; }
 .ab-eyebrow--dark { color: #0a55c5; }
@@ -58,15 +72,15 @@
 
 .ab-hero-title {
   font-family: var(--font-display);
-  font-size: clamp(34px, 4.5vw, 58px); font-weight: 800;
+  font-size: clamp(32px, 4vw, 48px); font-weight: 800;
   letter-spacing: -.03em; line-height: 1.05;
-  color: #fff; margin-bottom: 20px;
+  color: #fff; margin-bottom: 16px;
 }
 .ab-accent { color: #ffc700; }
 
 .ab-hero-lead {
-  font-size: 16px; color: rgba(255,255,255,.65);
-  line-height: 1.8; max-width: 520px; margin-bottom: 32px;
+  font-size: 14px; color: rgba(255,255,255,.65);
+  line-height: 1.7; max-width: 520px; margin-bottom: 24px;
 }
 
 .ab-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
@@ -104,60 +118,61 @@
 .ab-trust-chip svg { color: #ffc700; }
 
 /* Right — visual card */
-.ab-hero-right { display: flex; flex-direction: column; gap: 14px; }
+.ab-hero-right { display: flex; flex-direction: column; gap: 22px; }
 
 .ab-hero-card {
-  min-height: 280px; border-radius: var(--r-xl); position: relative; overflow: hidden;
+  min-height: 240px; border-radius: var(--r-xl); position: relative; overflow: hidden;
   background: linear-gradient(135deg, rgba(10,85,197,.22) 0%, rgba(255,199,0,.1) 100%);
   border: 1px solid rgba(255,255,255,.15);
-  padding: 20px;
+  padding: 24px;
   display: flex; flex-direction: column; justify-content: space-between;
 }
 .ab-hero-card-badge {
   display: inline-flex; align-items: center;
-  padding: 7px 14px; border-radius: var(--r-full);
+  padding: 8px 16px; border-radius: var(--r-full);
   background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.2);
   font-size: 12px; font-weight: 700; color: #fff; align-self: flex-start;
+  margin-bottom: 12px;
 }
-.ab-hero-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.ab-hero-chips { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .ab-chip {
-  padding: 8px 16px; border-radius: var(--r-full);
-  font-size: 12px; font-weight: 800; letter-spacing: .03em;
+  padding: 10px 20px; border-radius: var(--r-full);
+  font-size: 13px; font-weight: 800; letter-spacing: .03em;
 }
 .ab-chip--blue   { background: #0a55c5; color: #fff; }
 .ab-chip--yellow { background: #ffc700; color: #00377a; }
 .ab-chip--pink   { background: #ff0062; color: #fff; }
 
-.ab-hero-card-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 12px 0; }
+.ab-hero-card-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 16px 0 0 0; }
 .ab-hero-card-icon {
   width: 60px; height: 60px; border-radius: var(--r-lg);
   display: flex; align-items: center; justify-content: center;
   background: rgba(255,255,255,.15); color: #ffc700;
 }
 .ab-hero-card-text {
-  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  font-family: var(--font-display); font-size: 16px; font-weight: 700;
   color: #fff; line-height: 1.3; max-width: 280px;
 }
 
-.ab-side-cards { display: grid; gap: 12px; }
+.ab-side-cards { display: grid; gap: 18px; }
 .ab-side-card {
-  display: flex; align-items: flex-start; gap: 14px;
-  padding: 16px 18px;
+  display: flex; align-items: flex-start; gap: 16px;
+  padding: 18px 20px;
   background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
-  border-radius: var(--r-xl);
+  border-radius: var(--r-lg);
   transition: background var(--t), border-color var(--t);
 }
 .ab-side-card--wide { grid-column: 1 / -1; }
 .ab-side-card:hover { background: rgba(255,255,255,.13); }
 
 .ab-side-icon {
-  width: 42px; height: 42px; flex-shrink: 0; border-radius: var(--r-md);
+  width: 38px; height: 38px; flex-shrink: 0; border-radius: var(--r-md);
   display: flex; align-items: center; justify-content: center; color: #fff;
 }
 .ab-side-icon--blue { background: #0a55c5; }
 .ab-side-icon--pink { background: #ff0062; }
-.ab-side-title { font-family: var(--font-display); font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 4px; }
-.ab-side-text  { font-size: 13px; color: rgba(255,255,255,.6); line-height: 1.55; }
+.ab-side-title { font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 3px; }
+.ab-side-text  { font-size: 12px; color: rgba(255,255,255,.6); line-height: 1.5; }
 
 /* ─────────────────────────────────────────
    IMPACT

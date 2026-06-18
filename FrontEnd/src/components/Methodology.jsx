@@ -43,25 +43,6 @@ export default function Methodology() {
             ))}
           </div>
         </div>
-
-        <div className="method-right">
-          <div className="method-quote-wrap">
-            <div className="method-quote-mark">"</div>
-            <p className="method-quote-text">
-              We believe in not just <strong>talking</strong> to our learners about concepts, but <strong>showing</strong> them.
-              With small class sizes, hands-on activities, and experiential learning,
-              learners stay <strong>engaged and learn faster!</strong>
-            </p>
-          </div>
-          <div className="method-features">
-            {FEATURES.map(f => (
-              <div key={f.lbl} className="mf">
-                <div className="mf-val">{f.val}</div>
-                <div className="mf-lbl">{f.lbl}</div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );

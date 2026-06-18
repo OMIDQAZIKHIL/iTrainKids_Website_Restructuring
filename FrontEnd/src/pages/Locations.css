@@ -13,7 +13,7 @@
 .locations-hero-grid,
 .location-hero-grid {
   display: grid;
-  grid-template-columns: 1.2fr .8fr;
+  grid-template-columns: 1fr;
   gap: 28px;
   align-items: stretch;
 }
@@ -23,13 +23,21 @@
   padding: 26px 0;
 }
 
+.location-hero-copy .eyebrow {
+  color: rgba(255, 255, 255, 0.70);
+}
+
+.location-hero-copy .eyebrow::before {
+  background: rgba(255, 255, 255, 0.70);
+}
+
 .locations-title,
 .location-title {
   font-family: var(--font-display);
   font-size: clamp(36px, 5vw, 64px);
   line-height: 1.02;
   letter-spacing: -0.03em;
-  color: var(--text);
+  color: #ffc700;
   margin: 12px 0 16px;
 }
 
@@ -38,7 +46,7 @@
   max-width: 720px;
   font-size: 18px;
   line-height: 1.65;
-  color: var(--text-2);
+  color: rgba(255, 255, 255, 0.85);
   margin-bottom: 16px;
 }
 
@@ -46,7 +54,7 @@
   max-width: 740px;
   font-size: 15px;
   line-height: 1.75;
-  color: var(--text-2);
+  color: rgba(255, 255, 255, 0.80);
 }
 
 .locations-cta-row,
@@ -413,9 +421,9 @@
 .location-bullets { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
 .location-bullet {
   display: flex; align-items: center; gap: 8px;
-  font-size: 14px; color: var(--text-2);
+  font-size: 14px; color: rgba(255, 255, 255, 0.75);
 }
-.location-bullet svg { color: #0a55c5; flex-shrink: 0; }
+.location-bullet svg { color: #ffc700; flex-shrink: 0; }
 
 .location-inline-actions {
   display: flex;

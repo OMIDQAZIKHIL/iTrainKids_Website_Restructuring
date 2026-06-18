@@ -53,6 +53,9 @@ export default function AboutPage() {
 
         <div className="wrap ab-hero-inner">
           <div className="ab-hero-left fade-up">
+            <Link to="/" className="ab-back-link">
+              <ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} /> Back to Home
+            </Link>
             <div className="ab-eyebrow">About iTrainKids</div>
             <h1 className="ab-hero-title">
               Building Confident Creators Through{' '}
