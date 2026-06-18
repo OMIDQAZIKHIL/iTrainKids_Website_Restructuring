@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(cd \"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\iTrainkids-Website-main\"; $env:BROWSER=\"none\"; $env:CI=\"false\"; Start-Process -FilePath \"node_modules\\\\.bin\\\\react-scripts.cmd\" -ArgumentList \"start\" -RedirectStandardOutput \"C:\\\\Temp\\\\cra-out.log\" -RedirectStandardError \"C:\\\\Temp\\\\cra-err.log\" -PassThru | Select-Object Id)",
+      "PowerShell(Start-Process \"http://localhost:3000\")",
+      "PowerShell(netstat -ano)",
+      "Skill(run)",
+      "Skill(run:*)",
+      "PowerShell(cd \"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\iTrainkids-Website-main\"; $env:PORT = \"3000\"; npx react-scripts start 2>&1)",
+      "PowerShell(& \"C:\\\\Program Files\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe\" \"http://localhost:3000\")",
+      "PowerShell(cd \"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\iTrainkids-Website-main\"; $env:PORT=3000; $env:BROWSER=\"none\"; npx react-scripts start)",
+      "WebFetch(domain:unsplash.com)",
+      "PowerShell(winget install --id Git.Git -e --source winget --accept-source-agreements --accept-package-agreements)",
+      "PowerShell(Start-Process powershell -ArgumentList '-NoProfile -Command cd \\\\\"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\FrontEnd\\\\\"; npm start' -WindowStyle Normal)",
+      "PowerShell(New-Item -ItemType Directory -Force \"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\FrontEnd\\\\src\\\\admin\\\\components\\\\cms\")",
+      "PowerShell(Get-Process -Name \"node\" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq \"\" } | ForEach-Object { $_.Id }; Write-Host \"Listed node processes\")",
+      "PowerShell($processes = Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue; if \\($processes\\) { $pid5000 = $processes.OwningProcess; Stop-Process -Id $pid5000 -Force; Write-Host \"Killed PID $pid5000\" } else { Write-Host \"Nothing on port 5000\" })"
+    ]
+  }
+}
