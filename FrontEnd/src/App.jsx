@@ -14,6 +14,7 @@ import IslamicPage from './pages/IslamicPage';
 import FranchisePage from './pages/FranchisePage';
 import ContactPage from './pages/ContactPage';
 import EventsPage from './pages/EventsPage';
+import CareersPage from './pages/CareersPage';
 import './App.css';
 // About section was moved to a dedicated page: ./pages/About.jsx
 
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="/franchise" element={<FranchisePage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/events" element={<EventsPage />} />
+        <Route path="/careers" element={<CareersPage />} />
         <Route path="*" element={<HomePage />} />
         {/* Admin Panel — all /admin/* routes */}
         <Route path="/admin/*" element={<AdminApp />} />
