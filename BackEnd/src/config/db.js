@@ -1,10 +1,17 @@
-const Database = require('better-sqlite3');
-const path     = require('path');
+const mysql = require('mysql2/promise');
 
-const dbPath = path.resolve(__dirname, '../../database.db');
-const db = new Database(dbPath);
+const pool = mysql.createPool({
+  host:               process.env.DB_HOST || 'localhost',
+  port:    parseInt(process.env.DB_PORT   || '3306'),
+  user:               process.env.DB_USER || 'root',
+  password:           process.env.DB_PASS || '',
+  database:           process.env.DB_NAME || 'itrainkids',
+  waitForConnections: true,
+  connectionLimit:    10,
+  queueLimit:         0,
+  timezone:           'Z',      // store/read all datetimes as UTC
+  decimalNumbers:     true,     // return DECIMAL columns as JS numbers
+  charset:            'utf8mb4',
+});
 
-db.pragma('journal_mode = WAL');   // better write performance
-db.pragma('foreign_keys = ON');    // enforce FK constraints
-
-module.exports = db;
+module.exports = pool;

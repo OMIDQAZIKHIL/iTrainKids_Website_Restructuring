@@ -10,32 +10,39 @@ function slugify(t) {
 function parseGallery(raw) {
   if (Array.isArray(raw)) return raw.filter(Boolean);
   if (typeof raw === 'string') {
-    try { return JSON.parse(raw); } catch { return raw.split(',').map(s=>s.trim()).filter(Boolean); }
+    try { return JSON.parse(raw); } catch { return raw.split(',').map(s => s.trim()).filter(Boolean); }
   }
   return [];
 }
 
-function getGallery(eventId) {
-  return db.prepare(`SELECT image_url FROM event_gallery_images WHERE event_id=? ORDER BY sort_order`).all(eventId).map(r=>r.image_url);
+async function getGallery(eventId) {
+  const [rows] = await db.execute(
+    `SELECT image_url FROM event_gallery_images WHERE event_id=? ORDER BY sort_order`,
+    [eventId]
+  );
+  return rows.map(r => r.image_url);
 }
 
-function getAttachments(eventId) {
-  return db.prepare(`SELECT * FROM event_attachments WHERE event_id=? ORDER BY created_at`).all(eventId);
+async function getAttachments(eventId) {
+  const [rows] = await db.execute(
+    `SELECT * FROM event_attachments WHERE event_id=? ORDER BY created_at`,
+    [eventId]
+  );
+  return rows;
 }
 
-function rowToEvent(row) {
+async function rowToEvent(row) {
   if (!row) return null;
   return {
     ...row,
-    // camelCase aliases for frontend compatibility
     banner:           row.banner_url,
     date:             row.event_date,
     venue:            row.venue_name,
     time:             row.start_time,
     endTime:          row.end_time,
     registrationLink: row.registration_link,
-    gallery:          getGallery(row.id),
-    attachments:      getAttachments(row.id),
+    gallery:          await getGallery(row.id),
+    attachments:      await getAttachments(row.id),
     featured:         !!row.is_featured,
     capacity:         row.capacity || 0,
     registered:       row.registered_count || 0,
@@ -43,106 +50,145 @@ function rowToEvent(row) {
 }
 
 /* ── Public ───────────────────────────────────────────────────── */
-exports.listPublic = (req, res) => {
+exports.listPublic = async (req, res) => {
   const { search, limit=50 } = req.query;
-  let sql  = `SELECT * FROM events WHERE status='published' AND deleted_at IS NULL`;
+  const lim = parseInt(limit) || 50;
+  let sql = `SELECT * FROM events WHERE status='published' AND deleted_at IS NULL`;
   const params = [];
   if (search) { sql += ` AND (title LIKE ? OR venue_name LIKE ?)`; const q=`%${search}%`; params.push(q,q); }
-  sql += ` ORDER BY event_date ASC LIMIT ?`;
-  params.push(Number(limit));
-  const rows = db.prepare(sql).all(...params).map(rowToEvent);
+  sql += ` ORDER BY event_date ASC LIMIT ${lim}`;
+  const [rawRows] = await db.execute(sql, params);
+  const rows = await Promise.all(rawRows.map(rowToEvent));
   res.json({ success:true, data:rows, total:rows.length });
 };
 
-exports.getOnePublic = (req, res) => {
-  const row = db.prepare(`SELECT * FROM events WHERE id=? AND status='published' AND deleted_at IS NULL`).get(req.params.id);
+exports.getOnePublic = async (req, res) => {
+  const [rows] = await db.execute(
+    `SELECT * FROM events WHERE id=? AND status='published' AND deleted_at IS NULL`,
+    [req.params.id]
+  );
+  const row = rows[0];
   if (!row) return res.status(404).json({ success:false, message:'Event not found' });
-  res.json({ success:true, data:rowToEvent(row) });
+  res.json({ success:true, data:await rowToEvent(row) });
 };
 
 /* ── Admin ────────────────────────────────────────────────────── */
-exports.list = (req, res) => {
+exports.list = async (req, res) => {
   const { status, search, page=1, limit=20 } = req.query;
+  const lim = parseInt(limit) || 20;
+  const off = Math.max(0, parseInt(page) - 1) * lim;
   let sql = `SELECT * FROM events WHERE deleted_at IS NULL`;
-  const params = [];
-  if (status && status!=='all') { sql+=` AND status=?`; params.push(status); }
-  if (search) { sql+=` AND (title LIKE ? OR venue_name LIKE ?)`; const q=`%${search}%`; params.push(q,q); }
-  const total  = db.prepare(`SELECT COUNT(*) AS n FROM events WHERE deleted_at IS NULL${status&&status!=='all'?' AND status=?':''}${search?' AND (title LIKE ? OR venue_name LIKE ?)':''}`).get(...params).n;
-  sql += ` ORDER BY created_at DESC LIMIT ? OFFSET ?`;
-  params.push(Number(limit), (Number(page)-1)*Number(limit));
-  const rows = db.prepare(sql).all(...params).map(rowToEvent);
+  const whereParams = [];
+  if (status && status!=='all') { sql+=` AND status=?`; whereParams.push(status); }
+  if (search) { sql+=` AND (title LIKE ? OR venue_name LIKE ?)`; const q=`%${search}%`; whereParams.push(q,q); }
+
+  const [[{ n: total }]] = await db.execute(
+    `SELECT COUNT(*) AS n FROM events WHERE deleted_at IS NULL${status&&status!=='all'?' AND status=?':''}${search?' AND (title LIKE ? OR venue_name LIKE ?)':''}`,
+    whereParams
+  );
+  sql += ` ORDER BY created_at DESC LIMIT ${lim} OFFSET ${off}`;
+  const [rawRows] = await db.execute(sql, whereParams);
+  const rows = await Promise.all(rawRows.map(rowToEvent));
   res.json({ success:true, data:rows, total });
 };
 
-exports.getOne = (req, res) => {
-  const row = db.prepare(`SELECT * FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.getOne = async (req, res) => {
+  const [rows] = await db.execute(
+    `SELECT * FROM events WHERE id=? AND deleted_at IS NULL`,
+    [req.params.id]
+  );
+  const row = rows[0];
   if (!row) return res.status(404).json({ success:false, message:'Event not found' });
-  res.json({ success:true, data:rowToEvent(row) });
+  res.json({ success:true, data:await rowToEvent(row) });
 };
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
   const { title, description, date, time, endTime, venue, registrationLink, status, featured, capacity, banner: bodyBanner, gallery: bodyGallery } = req.body;
   if (!title||!date) return res.status(400).json({ success:false, message:'Title and date are required' });
   const bannerUrl = req.file ? `/uploads/images/${req.file.filename}` : (bodyBanner||null);
   const id = uuidv4();
-  db.prepare(`INSERT INTO events (id,slug,title,description,event_date,start_time,end_time,venue_name,registration_link,banner_url,status,is_featured,capacity,registered_count,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)`)
-    .run(id, slugify(title), title, description||'', date, time||'', endTime||'', venue||'', registrationLink||'', bannerUrl, status||'draft', featured==='true'||featured===true?1:0, parseInt(capacity)||0, req.admin?.id||null);
-  parseGallery(bodyGallery).forEach((url,i)=>db.prepare(`INSERT INTO event_gallery_images (event_id,image_url,sort_order) VALUES (?,?,?)`).run(id,url,i));
-  res.status(201).json({ success:true, data:rowToEvent(db.prepare(`SELECT * FROM events WHERE id=?`).get(id)) });
+  await db.execute(
+    `INSERT INTO events (id,slug,title,description,event_date,start_time,end_time,venue_name,registration_link,banner_url,status,is_featured,capacity,registered_count,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)`,
+    [id, slugify(title), title, description||'', date, time||'', endTime||'', venue||'', registrationLink||'', bannerUrl, status||'draft', featured==='true'||featured===true?1:0, parseInt(capacity)||0, req.admin?.id||null]
+  );
+  for (const [i, url] of parseGallery(bodyGallery).entries()) {
+    await db.execute(`INSERT INTO event_gallery_images (event_id,image_url,sort_order) VALUES (?,?,?)`, [id, url, i]);
+  }
+  const [rows] = await db.execute(`SELECT * FROM events WHERE id=?`, [id]);
+  res.status(201).json({ success:true, data:await rowToEvent(rows[0]) });
 };
 
-exports.update = (req, res) => {
-  const ev = db.prepare(`SELECT * FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.update = async (req, res) => {
+  const [evRows] = await db.execute(`SELECT * FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
+
   const { title, description, date, time, endTime, venue, registrationLink, status, featured, capacity, banner: bodyBanner, gallery: bodyGallery } = req.body;
   const bannerUrl = req.file ? `/uploads/images/${req.file.filename}` : (bodyBanner!==undefined ? (bodyBanner||null) : ev.banner_url);
-  db.prepare(`UPDATE events SET title=?,description=?,event_date=?,start_time=?,end_time=?,venue_name=?,registration_link=?,banner_url=?,status=?,is_featured=?,capacity=?,updated_at=datetime('now') WHERE id=?`)
-    .run(title??ev.title, description??ev.description, date??ev.event_date, time??ev.start_time, endTime??ev.end_time, venue??ev.venue_name, registrationLink??ev.registration_link, bannerUrl, status??ev.status, featured!==undefined?(featured==='true'||featured===true?1:0):ev.is_featured, capacity!==undefined?parseInt(capacity):ev.capacity, ev.id);
-  if (bodyGallery!==undefined) {
-    db.prepare(`DELETE FROM event_gallery_images WHERE event_id=?`).run(ev.id);
-    parseGallery(bodyGallery).forEach((url,i)=>db.prepare(`INSERT INTO event_gallery_images (event_id,image_url,sort_order) VALUES (?,?,?)`).run(ev.id,url,i));
+  await db.execute(
+    `UPDATE events SET title=?,description=?,event_date=?,start_time=?,end_time=?,venue_name=?,registration_link=?,banner_url=?,status=?,is_featured=?,capacity=?,updated_at=NOW() WHERE id=?`,
+    [title??ev.title, description??ev.description, date??ev.event_date, time??ev.start_time, endTime??ev.end_time, venue??ev.venue_name, registrationLink??ev.registration_link, bannerUrl, status??ev.status, featured!==undefined?(featured==='true'||featured===true?1:0):ev.is_featured, capacity!==undefined?parseInt(capacity):ev.capacity, ev.id]
+  );
+  if (bodyGallery !== undefined) {
+    await db.execute(`DELETE FROM event_gallery_images WHERE event_id=?`, [ev.id]);
+    for (const [i, url] of parseGallery(bodyGallery).entries()) {
+      await db.execute(`INSERT INTO event_gallery_images (event_id,image_url,sort_order) VALUES (?,?,?)`, [ev.id, url, i]);
+    }
   }
-  res.json({ success:true, data:rowToEvent(db.prepare(`SELECT * FROM events WHERE id=?`).get(ev.id)) });
+  const [rows] = await db.execute(`SELECT * FROM events WHERE id=?`, [ev.id]);
+  res.json({ success:true, data:await rowToEvent(rows[0]) });
 };
 
-exports.addGallery = (req, res) => {
-  const ev = db.prepare(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.addGallery = async (req, res) => {
+  const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
-  const fileUrls = (req.files||[]).map(f=>`/uploads/images/${f.filename}`);
+
+  const fileUrls = (req.files||[]).map(f => `/uploads/images/${f.filename}`);
   const bodyUrls = parseGallery(req.body.urls);
-  const existing = db.prepare(`SELECT COUNT(*) AS n FROM event_gallery_images WHERE event_id=?`).get(ev.id).n;
-  [...fileUrls,...bodyUrls].filter(Boolean).slice(0,20-existing).forEach((url,i)=>db.prepare(`INSERT INTO event_gallery_images (event_id,image_url,sort_order) VALUES (?,?,?)`).run(ev.id,url,existing+i));
-  db.prepare(`UPDATE events SET updated_at=datetime('now') WHERE id=?`).run(ev.id);
-  res.json({ success:true, data:rowToEvent(db.prepare(`SELECT * FROM events WHERE id=?`).get(ev.id)) });
+  const [[{ n: existing }]] = await db.execute(`SELECT COUNT(*) AS n FROM event_gallery_images WHERE event_id=?`, [ev.id]);
+  const newUrls = [...fileUrls, ...bodyUrls].filter(Boolean).slice(0, 20 - Number(existing));
+  for (const [i, url] of newUrls.entries()) {
+    await db.execute(`INSERT INTO event_gallery_images (event_id,image_url,sort_order) VALUES (?,?,?)`, [ev.id, url, existing + i]);
+  }
+  await db.execute(`UPDATE events SET updated_at=NOW() WHERE id=?`, [ev.id]);
+  const [rows] = await db.execute(`SELECT * FROM events WHERE id=?`, [ev.id]);
+  res.json({ success:true, data:await rowToEvent(rows[0]) });
 };
 
-exports.removeGalleryImage = (req, res) => {
-  const ev = db.prepare(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.removeGalleryImage = async (req, res) => {
+  const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
-  db.prepare(`DELETE FROM event_gallery_images WHERE event_id=? AND image_url=?`).run(ev.id, req.body.imageUrl);
-  db.prepare(`UPDATE events SET updated_at=datetime('now') WHERE id=?`).run(ev.id);
-  res.json({ success:true, data:rowToEvent(db.prepare(`SELECT * FROM events WHERE id=?`).get(ev.id)) });
+  await db.execute(`DELETE FROM event_gallery_images WHERE event_id=? AND image_url=?`, [ev.id, req.body.imageUrl]);
+  await db.execute(`UPDATE events SET updated_at=NOW() WHERE id=?`, [ev.id]);
+  const [rows] = await db.execute(`SELECT * FROM events WHERE id=?`, [ev.id]);
+  res.json({ success:true, data:await rowToEvent(rows[0]) });
 };
 
-exports.setStatus = (req, res) => {
+exports.setStatus = async (req, res) => {
   const { status } = req.body;
   if (!['published','draft','unpublished'].includes(status)) return res.status(400).json({ success:false, message:'Invalid status' });
-  const ev = db.prepare(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+  const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
-  db.prepare(`UPDATE events SET status=?, updated_at=datetime('now') WHERE id=?`).run(status, ev.id);
-  res.json({ success:true, data:rowToEvent(db.prepare(`SELECT * FROM events WHERE id=?`).get(ev.id)) });
+  await db.execute(`UPDATE events SET status=?, updated_at=NOW() WHERE id=?`, [status, ev.id]);
+  const [rows] = await db.execute(`SELECT * FROM events WHERE id=?`, [ev.id]);
+  res.json({ success:true, data:await rowToEvent(rows[0]) });
 };
 
-exports.deleteEvent = (req, res) => {
-  const ev = db.prepare(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.deleteEvent = async (req, res) => {
+  const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
-  db.prepare(`UPDATE events SET deleted_at=datetime('now') WHERE id=?`).run(ev.id);
+  await db.execute(`UPDATE events SET deleted_at=NOW() WHERE id=?`, [ev.id]);
   res.json({ success:true, message:'Event deleted' });
 };
 
 /* ── Attachments ─────────────────────────────────────────────── */
-exports.uploadAttachment = (req, res) => {
-  const ev = db.prepare(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.uploadAttachment = async (req, res) => {
+  const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
   if (!req.file) return res.status(400).json({ success:false, message:'No file uploaded' });
 
@@ -155,25 +201,33 @@ exports.uploadAttachment = (req, res) => {
                  : 'document';
 
   const id = uuidv4();
-  db.prepare(`INSERT INTO event_attachments (id,event_id,file_name,original_name,file_url,file_type,mime_type,file_size_bytes,uploaded_by) VALUES (?,?,?,?,?,?,?,?,?)`)
-    .run(id, ev.id, req.file.filename, req.file.originalname, fileUrl, fileType, req.file.mimetype, req.file.size, req.admin?.id||null);
-
-  db.prepare(`UPDATE events SET updated_at=datetime('now') WHERE id=?`).run(ev.id);
-  const row = db.prepare(`SELECT * FROM event_attachments WHERE id=?`).get(id);
-  res.status(201).json({ success:true, data: row });
+  await db.execute(
+    `INSERT INTO event_attachments (id,event_id,file_name,original_name,file_url,file_type,mime_type,file_size_bytes,uploaded_by) VALUES (?,?,?,?,?,?,?,?,?)`,
+    [id, ev.id, req.file.filename, req.file.originalname, fileUrl, fileType, req.file.mimetype, req.file.size, req.admin?.id||null]
+  );
+  await db.execute(`UPDATE events SET updated_at=NOW() WHERE id=?`, [ev.id]);
+  const [rows] = await db.execute(`SELECT * FROM event_attachments WHERE id=?`, [id]);
+  res.status(201).json({ success:true, data: rows[0] });
 };
 
-exports.listAttachments = (req, res) => {
-  const ev = db.prepare(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.listAttachments = async (req, res) => {
+  const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
-  const rows = db.prepare(`SELECT * FROM event_attachments WHERE event_id=? ORDER BY created_at`).all(ev.id);
+  const [rows] = await db.execute(`SELECT * FROM event_attachments WHERE event_id=? ORDER BY created_at`, [ev.id]);
   res.json({ success:true, data: rows });
 };
 
-exports.deleteAttachment = (req, res) => {
-  const ev = db.prepare(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`).get(req.params.id);
+exports.deleteAttachment = async (req, res) => {
+  const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+  const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
-  const att = db.prepare(`SELECT * FROM event_attachments WHERE id=? AND event_id=?`).get(req.params.attachId, ev.id);
+
+  const [attRows] = await db.execute(
+    `SELECT * FROM event_attachments WHERE id=? AND event_id=?`,
+    [req.params.attachId, ev.id]
+  );
+  const att = attRows[0];
   if (!att) return res.status(404).json({ success:false, message:'Attachment not found' });
 
   const { UPLOAD_DIR, MIME_TO_FOLDER } = require('../../middleware/upload');
@@ -181,7 +235,7 @@ exports.deleteAttachment = (req, res) => {
   const filePath = path.join(UPLOAD_DIR, subdir, att.file_name);
   try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); } catch { /* ignore */ }
 
-  db.prepare(`DELETE FROM event_attachments WHERE id=?`).run(att.id);
-  db.prepare(`UPDATE events SET updated_at=datetime('now') WHERE id=?`).run(ev.id);
+  await db.execute(`DELETE FROM event_attachments WHERE id=?`, [att.id]);
+  await db.execute(`UPDATE events SET updated_at=NOW() WHERE id=?`, [ev.id]);
   res.json({ success:true, message:'Attachment deleted' });
 };

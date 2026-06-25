@@ -1,4 +1,4 @@
--- ============================================================
+﻿-- ============================================================
 -- iTrainKids — MySQL 8.x Full Database Schema
 -- File: DB/schema.sql
 -- Covers: All 15 modules from DATABASE_ARCHITECTURE.md
@@ -7,14 +7,14 @@
 SET FOREIGN_KEY_CHECKS = 0;
 SET SQL_MODE = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO';
 
-CREATE DATABASE IF NOT EXISTS itrainkids CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE itrainkids;
+CREATE DATABASE IF NOT EXISTS itrainkids_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE itrainkids_db;
 
 -- ============================================================
 -- M01: IDENTITY & ACCESS CONTROL
 -- ============================================================
 
-CREATE TABLE roles (
+CREATE TABLE IF NOT EXISTS roles (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name         VARCHAR(50) NOT NULL UNIQUE COMMENT 'super_admin|admin|instructor|staff|parent|student',
     display_name VARCHAR(100) NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE roles (
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
-CREATE TABLE permissions (
+CREATE TABLE IF NOT EXISTS permissions (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name        VARCHAR(100) NOT NULL UNIQUE COMMENT 'e.g. courses.create',
     module      VARCHAR(50) NOT NULL,
@@ -31,7 +31,7 @@ CREATE TABLE permissions (
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
-CREATE TABLE role_permissions (
+CREATE TABLE IF NOT EXISTS role_permissions (
     role_id       INT UNSIGNED NOT NULL,
     permission_id INT UNSIGNED NOT NULL,
     granted_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -40,9 +40,9 @@ CREATE TABLE role_permissions (
     FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id                 CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
-    email              VARCHAR(255) NOT NULL UNIQUE,
+    email               VARCHAR(255) NOT NULL UNIQUE,
     password_hash      VARCHAR(255),
     first_name         VARCHAR(100) NOT NULL,
     last_name          VARCHAR(100) NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE users (
     INDEX idx_status (status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE user_roles (
+CREATE TABLE IF NOT EXISTS user_roles (
     user_id     CHAR(36)     NOT NULL,
     role_id     INT UNSIGNED NOT NULL,
     assigned_by CHAR(36),
@@ -72,7 +72,7 @@ CREATE TABLE user_roles (
     FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE refresh_tokens (
+CREATE TABLE IF NOT EXISTS refresh_tokens (
     id          CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     user_id     CHAR(36)     NOT NULL,
     token_hash  VARCHAR(255) NOT NULL,
@@ -85,7 +85,7 @@ CREATE TABLE refresh_tokens (
     INDEX idx_user_token (user_id, revoked_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE password_resets (
+CREATE TABLE IF NOT EXISTS password_resets (
     id          CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     user_id     CHAR(36)     NOT NULL,
     token_hash  VARCHAR(255) NOT NULL,
@@ -100,7 +100,7 @@ CREATE TABLE password_resets (
 -- M02: PEOPLE PROFILES
 -- ============================================================
 
-CREATE TABLE student_profiles (
+CREATE TABLE IF NOT EXISTS student_profiles (
     user_id                CHAR(36) NOT NULL PRIMARY KEY,
     date_of_birth          DATE,
     gender                 ENUM('male','female','other','prefer_not_to_say'),
@@ -117,7 +117,7 @@ CREATE TABLE student_profiles (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE parent_profiles (
+CREATE TABLE IF NOT EXISTS parent_profiles (
     user_id                  CHAR(36) NOT NULL PRIMARY KEY,
     occupation               VARCHAR(255),
     preferred_contact_method ENUM('email','phone','whatsapp') DEFAULT 'email',
@@ -126,7 +126,7 @@ CREATE TABLE parent_profiles (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE parent_student_links (
+CREATE TABLE IF NOT EXISTS parent_student_links (
     parent_id    CHAR(36) NOT NULL,
     student_id   CHAR(36) NOT NULL,
     relationship ENUM('parent','guardian','sibling','other') DEFAULT 'parent',
@@ -137,7 +137,7 @@ CREATE TABLE parent_student_links (
     FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE instructor_profiles (
+CREATE TABLE IF NOT EXISTS instructor_profiles (
     user_id           CHAR(36) NOT NULL PRIMARY KEY,
     bio               TEXT,
     qualifications    JSON,
@@ -152,7 +152,7 @@ CREATE TABLE instructor_profiles (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE instructor_specializations (
+CREATE TABLE IF NOT EXISTS instructor_specializations (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     instructor_id   CHAR(36) NOT NULL,
     specialization  VARCHAR(100) NOT NULL,
@@ -165,7 +165,7 @@ CREATE TABLE instructor_specializations (
 -- M03: LOCATIONS & BRANCHES
 -- ============================================================
 
-CREATE TABLE locations (
+CREATE TABLE IF NOT EXISTS locations (
     id              CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     slug            VARCHAR(100) NOT NULL UNIQUE,
     name            VARCHAR(255) NOT NULL,
@@ -194,7 +194,7 @@ CREATE TABLE locations (
     INDEX idx_active (is_active)
 ) ENGINE=InnoDB;
 
-CREATE TABLE location_images (
+CREATE TABLE IF NOT EXISTS location_images (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     location_id CHAR(36) NOT NULL,
     image_url   TEXT NOT NULL,
@@ -209,7 +209,7 @@ CREATE TABLE location_images (
 -- M04: COURSES & CURRICULUM
 -- ============================================================
 
-CREATE TABLE course_categories (
+CREATE TABLE IF NOT EXISTS course_categories (
     id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     slug               VARCHAR(100) NOT NULL UNIQUE,
     name               VARCHAR(100) NOT NULL,
@@ -221,7 +221,7 @@ CREATE TABLE course_categories (
     FOREIGN KEY (parent_category_id) REFERENCES course_categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE courses (
+CREATE TABLE IF NOT EXISTS courses (
     id                CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     slug              VARCHAR(150) NOT NULL UNIQUE,
     title             VARCHAR(255) NOT NULL,
@@ -263,7 +263,7 @@ CREATE TABLE courses (
     FULLTEXT idx_fts   (title, subtitle, description)
 ) ENGINE=InnoDB;
 
-CREATE TABLE course_languages (
+CREATE TABLE IF NOT EXISTS course_languages (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     course_id     CHAR(36) NOT NULL,
     language_code VARCHAR(10) NOT NULL,
@@ -272,14 +272,14 @@ CREATE TABLE course_languages (
     FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE course_tags (
+CREATE TABLE IF NOT EXISTS course_tags (
     course_id CHAR(36)     NOT NULL,
     tag       VARCHAR(100) NOT NULL,
     PRIMARY KEY (course_id, tag),
     FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE course_levels (
+CREATE TABLE IF NOT EXISTS course_levels (
     id             CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     course_id      CHAR(36)     NOT NULL,
     name           VARCHAR(50)  NOT NULL COMMENT 'Beginner|Intermediate|Advanced',
@@ -293,7 +293,7 @@ CREATE TABLE course_levels (
     INDEX idx_course (course_id, level_order)
 ) ENGINE=InnoDB;
 
-CREATE TABLE course_level_points (
+CREATE TABLE IF NOT EXISTS course_level_points (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     level_id   CHAR(36) NOT NULL,
     point_text TEXT     NOT NULL,
@@ -301,7 +301,7 @@ CREATE TABLE course_level_points (
     FOREIGN KEY (level_id) REFERENCES course_levels(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE modules (
+CREATE TABLE IF NOT EXISTS modules (
     id              CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     course_level_id CHAR(36)     NOT NULL,
     title           VARCHAR(255) NOT NULL,
@@ -314,7 +314,7 @@ CREATE TABLE modules (
     FOREIGN KEY (course_level_id) REFERENCES course_levels(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE lessons (
+CREATE TABLE IF NOT EXISTS lessons (
     id               CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     module_id        CHAR(36)     NOT NULL,
     title            VARCHAR(255) NOT NULL,
@@ -331,7 +331,7 @@ CREATE TABLE lessons (
     INDEX idx_module (module_id, lesson_order)
 ) ENGINE=InnoDB;
 
-CREATE TABLE learning_outcomes (
+CREATE TABLE IF NOT EXISTS learning_outcomes (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     course_id    CHAR(36) NOT NULL,
     outcome_text TEXT NOT NULL,
@@ -339,7 +339,7 @@ CREATE TABLE learning_outcomes (
     FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE course_prerequisites (
+CREATE TABLE IF NOT EXISTS course_prerequisites (
     course_id              CHAR(36) NOT NULL,
     prerequisite_course_id CHAR(36) NOT NULL,
     is_mandatory           TINYINT(1) DEFAULT 1,
@@ -348,7 +348,7 @@ CREATE TABLE course_prerequisites (
     FOREIGN KEY (prerequisite_course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE course_instructors (
+CREATE TABLE IF NOT EXISTS course_instructors (
     course_id     CHAR(36) NOT NULL,
     instructor_id CHAR(36) NOT NULL,
     is_primary    TINYINT(1) DEFAULT 0,
@@ -358,7 +358,7 @@ CREATE TABLE course_instructors (
     FOREIGN KEY (instructor_id) REFERENCES users(id)   ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE testimonials (
+CREATE TABLE IF NOT EXISTS testimonials (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     course_id     CHAR(36),
     location_id   CHAR(36),
@@ -382,7 +382,7 @@ CREATE TABLE testimonials (
 -- M05: SCHEDULING & CLASSES
 -- ============================================================
 
-CREATE TABLE class_schedules (
+CREATE TABLE IF NOT EXISTS class_schedules (
     id                 CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     course_level_id    CHAR(36)    NOT NULL,
     location_id        CHAR(36)    NOT NULL,
@@ -411,7 +411,7 @@ CREATE TABLE class_schedules (
     INDEX idx_instructor (instructor_id, status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE class_sessions (
+CREATE TABLE IF NOT EXISTS class_sessions (
     id                CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     class_schedule_id CHAR(36) NOT NULL,
     session_date      DATE     NOT NULL,
@@ -431,7 +431,7 @@ CREATE TABLE class_sessions (
     INDEX idx_date     (session_date, status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE intake_slots (
+CREATE TABLE IF NOT EXISTS intake_slots (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     course_id   CHAR(36)         NOT NULL,
     location_id CHAR(36),
@@ -447,7 +447,7 @@ CREATE TABLE intake_slots (
 -- M06: ENROLLMENTS & ATTENDANCE
 -- ============================================================
 
-CREATE TABLE enrollments (
+CREATE TABLE IF NOT EXISTS enrollments (
     id                CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     student_id        CHAR(36) NOT NULL,
     class_schedule_id CHAR(36) NOT NULL,
@@ -473,7 +473,7 @@ CREATE TABLE enrollments (
     INDEX idx_schedule (class_schedule_id, status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE waitlist_entries (
+CREATE TABLE IF NOT EXISTS waitlist_entries (
     id                CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     class_schedule_id CHAR(36)     NOT NULL,
     student_id        CHAR(36)     NOT NULL,
@@ -486,7 +486,7 @@ CREATE TABLE waitlist_entries (
     FOREIGN KEY (student_id)        REFERENCES users(id)            ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE attendance_records (
+CREATE TABLE IF NOT EXISTS attendance_records (
     id               CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     class_session_id CHAR(36) NOT NULL,
     student_id       CHAR(36) NOT NULL,
@@ -505,7 +505,7 @@ CREATE TABLE attendance_records (
     INDEX idx_student (student_id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE attendance_excuses (
+CREATE TABLE IF NOT EXISTS attendance_excuses (
     id            CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     attendance_id CHAR(36) NOT NULL,
     reason        TEXT NOT NULL,
@@ -524,7 +524,7 @@ CREATE TABLE attendance_excuses (
 -- M07: ASSIGNMENTS, QUIZZES & GRADING
 -- ============================================================
 
-CREATE TABLE assignments (
+CREATE TABLE IF NOT EXISTS assignments (
     id                CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     class_schedule_id CHAR(36),
     lesson_id         CHAR(36),
@@ -547,7 +547,7 @@ CREATE TABLE assignments (
     FOREIGN KEY (created_by)        REFERENCES users(id)            ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE assignment_submissions (
+CREATE TABLE IF NOT EXISTS assignment_submissions (
     id               CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     assignment_id    CHAR(36) NOT NULL,
     student_id       CHAR(36) NOT NULL,
@@ -569,7 +569,7 @@ CREATE TABLE assignment_submissions (
     INDEX idx_assignment (assignment_id, status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE assignment_grades (
+CREATE TABLE IF NOT EXISTS assignment_grades (
     id            CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     submission_id CHAR(36)     NOT NULL UNIQUE,
     graded_by     CHAR(36)     NOT NULL,
@@ -585,7 +585,7 @@ CREATE TABLE assignment_grades (
     FOREIGN KEY (graded_by)     REFERENCES users(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE quizzes (
+CREATE TABLE IF NOT EXISTS quizzes (
     id                 CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     lesson_id          CHAR(36),
     class_schedule_id  CHAR(36),
@@ -605,7 +605,7 @@ CREATE TABLE quizzes (
     FOREIGN KEY (created_by)        REFERENCES users(id)             ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE quiz_questions (
+CREATE TABLE IF NOT EXISTS quiz_questions (
     id            CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     quiz_id       CHAR(36)    NOT NULL,
     question_text MEDIUMTEXT  NOT NULL,
@@ -617,7 +617,7 @@ CREATE TABLE quiz_questions (
     FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE quiz_options (
+CREATE TABLE IF NOT EXISTS quiz_options (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     question_id CHAR(36)    NOT NULL,
     option_text TEXT        NOT NULL,
@@ -626,7 +626,7 @@ CREATE TABLE quiz_options (
     FOREIGN KEY (question_id) REFERENCES quiz_questions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE quiz_attempts (
+CREATE TABLE IF NOT EXISTS quiz_attempts (
     id             CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     quiz_id        CHAR(36)     NOT NULL,
     student_id     CHAR(36)     NOT NULL,
@@ -643,7 +643,7 @@ CREATE TABLE quiz_attempts (
     INDEX idx_student_quiz (student_id, quiz_id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE quiz_answers (
+CREATE TABLE IF NOT EXISTS quiz_answers (
     id                 CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     attempt_id         CHAR(36)     NOT NULL,
     question_id        CHAR(36)     NOT NULL,
@@ -660,7 +660,7 @@ CREATE TABLE quiz_answers (
 -- M08: PROGRESS & CERTIFICATES
 -- ============================================================
 
-CREATE TABLE student_progress (
+CREATE TABLE IF NOT EXISTS student_progress (
     id                    CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     student_id            CHAR(36)     NOT NULL,
     enrollment_id         CHAR(36)     NOT NULL,
@@ -677,7 +677,7 @@ CREATE TABLE student_progress (
     INDEX idx_enrollment (enrollment_id, status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE student_progress_summary (
+CREATE TABLE IF NOT EXISTS student_progress_summary (
     id                    CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     student_id            CHAR(36) NOT NULL,
     enrollment_id         CHAR(36) NOT NULL UNIQUE,
@@ -693,7 +693,7 @@ CREATE TABLE student_progress_summary (
     FOREIGN KEY (course_id)     REFERENCES courses(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE certificate_templates (
+CREATE TABLE IF NOT EXISTS certificate_templates (
     id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name               VARCHAR(255) NOT NULL,
     type               ENUM('completion','achievement','participation','excellence','instructor') NOT NULL,
@@ -708,7 +708,7 @@ CREATE TABLE certificate_templates (
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE certificates (
+CREATE TABLE IF NOT EXISTS certificates (
     id                 CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     certificate_number VARCHAR(50) NOT NULL UNIQUE COMMENT 'ITK-2025-001234',
     student_id         CHAR(36)    NOT NULL,
@@ -737,7 +737,7 @@ CREATE TABLE certificates (
 -- M09: PAYMENTS & INVOICES
 -- ============================================================
 
-CREATE TABLE payment_plans (
+CREATE TABLE IF NOT EXISTS payment_plans (
     id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name                VARCHAR(100) NOT NULL,
     description         TEXT,
@@ -750,7 +750,7 @@ CREATE TABLE payment_plans (
     created_at          DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
-CREATE TABLE orders (
+CREATE TABLE IF NOT EXISTS orders (
     id              CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     order_number    VARCHAR(30) NOT NULL UNIQUE COMMENT 'ORD-2025-001234',
     student_id      CHAR(36)    NOT NULL,
@@ -776,7 +776,7 @@ CREATE TABLE orders (
     INDEX idx_status  (status, created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE invoices (
+CREATE TABLE IF NOT EXISTS invoices (
     id             CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     invoice_number VARCHAR(30) NOT NULL UNIQUE COMMENT 'INV-2025-001234',
     order_id       CHAR(36)    NOT NULL,
@@ -790,7 +790,7 @@ CREATE TABLE invoices (
     FOREIGN KEY (order_id) REFERENCES orders(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE transactions (
+CREATE TABLE IF NOT EXISTS transactions (
     id                        CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     order_id                  CHAR(36)    NOT NULL,
     invoice_id                CHAR(36),
@@ -815,7 +815,7 @@ CREATE TABLE transactions (
     INDEX idx_gateway (payment_gateway, gateway_transaction_id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE discount_codes (
+CREATE TABLE IF NOT EXISTS discount_codes (
     id                 CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     code               VARCHAR(50) NOT NULL UNIQUE,
     description        TEXT,
@@ -833,7 +833,7 @@ CREATE TABLE discount_codes (
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE discount_code_usages (
+CREATE TABLE IF NOT EXISTS discount_code_usages (
     id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     discount_code_id CHAR(36)      NOT NULL,
     order_id         CHAR(36)      NOT NULL,
@@ -849,7 +849,7 @@ CREATE TABLE discount_code_usages (
 -- M10: EVENTS & WORKSHOPS
 -- ============================================================
 
-CREATE TABLE event_categories (
+CREATE TABLE IF NOT EXISTS event_categories (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     slug        VARCHAR(100) NOT NULL UNIQUE,
     name        VARCHAR(100) NOT NULL,
@@ -858,7 +858,7 @@ CREATE TABLE event_categories (
     sort_order  SMALLINT DEFAULT 0
 ) ENGINE=InnoDB;
 
-CREATE TABLE events (
+CREATE TABLE IF NOT EXISTS events (
     id                CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     slug              VARCHAR(200) NOT NULL UNIQUE,
     title             VARCHAR(255) NOT NULL,
@@ -897,7 +897,7 @@ CREATE TABLE events (
     INDEX idx_featured (is_featured, status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE event_gallery_images (
+CREATE TABLE IF NOT EXISTS event_gallery_images (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     event_id   CHAR(36) NOT NULL,
     image_url  TEXT     NOT NULL,
@@ -907,7 +907,7 @@ CREATE TABLE event_gallery_images (
     FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE event_registrations (
+CREATE TABLE IF NOT EXISTS event_registrations (
     id                CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     event_id          CHAR(36)     NOT NULL,
     student_id        CHAR(36),
@@ -931,7 +931,7 @@ CREATE TABLE event_registrations (
 -- M11: CMS — BLOG & MEDIA LIBRARY
 -- ============================================================
 
-CREATE TABLE blog_categories (
+CREATE TABLE IF NOT EXISTS blog_categories (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     slug        VARCHAR(100) NOT NULL UNIQUE,
     name        VARCHAR(100) NOT NULL,
@@ -941,13 +941,13 @@ CREATE TABLE blog_categories (
     FOREIGN KEY (parent_id) REFERENCES blog_categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE blog_tags (
+CREATE TABLE IF NOT EXISTS blog_tags (
     id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     slug VARCHAR(100) NOT NULL UNIQUE,
     name VARCHAR(100) NOT NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE blog_posts (
+CREATE TABLE IF NOT EXISTS blog_posts (
     id                 CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     slug               VARCHAR(255) NOT NULL UNIQUE,
     title              VARCHAR(255) NOT NULL,
@@ -977,7 +977,7 @@ CREATE TABLE blog_posts (
     FULLTEXT idx_fts   (title, excerpt)
 ) ENGINE=InnoDB;
 
-CREATE TABLE blog_post_tags (
+CREATE TABLE IF NOT EXISTS blog_post_tags (
     post_id CHAR(36)     NOT NULL,
     tag_id  INT UNSIGNED NOT NULL,
     PRIMARY KEY (post_id, tag_id),
@@ -985,7 +985,7 @@ CREATE TABLE blog_post_tags (
     FOREIGN KEY (tag_id)  REFERENCES blog_tags(id)  ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE blog_comments (
+CREATE TABLE IF NOT EXISTS blog_comments (
     id           CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     post_id      CHAR(36) NOT NULL,
     parent_id    CHAR(36),
@@ -1002,7 +1002,7 @@ CREATE TABLE blog_comments (
     FOREIGN KEY (author_id) REFERENCES users(id)         ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE media_folders (
+CREATE TABLE IF NOT EXISTS media_folders (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name       VARCHAR(255) NOT NULL,
     slug       VARCHAR(255) NOT NULL,
@@ -1014,7 +1014,7 @@ CREATE TABLE media_folders (
     FOREIGN KEY (created_by) REFERENCES users(id)         ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE media_files (
+CREATE TABLE IF NOT EXISTS media_files (
     id               CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     file_name        VARCHAR(255) NOT NULL,
     original_name    VARCHAR(255),
@@ -1046,7 +1046,7 @@ CREATE TABLE media_files (
 -- M12: CRM — LEADS, CONTACTS & FRANCHISE
 -- ============================================================
 
-CREATE TABLE contact_submissions (
+CREATE TABLE IF NOT EXISTS contact_submissions (
     id             CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     name           VARCHAR(100) NOT NULL,
     email          VARCHAR(255) NOT NULL,
@@ -1065,7 +1065,7 @@ CREATE TABLE contact_submissions (
     INDEX idx_status (status, submitted_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE leads (
+CREATE TABLE IF NOT EXISTS leads (
     id                      CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     contact_submission_id   CHAR(36),
     first_name              VARCHAR(100),
@@ -1097,7 +1097,7 @@ CREATE TABLE leads (
     INDEX idx_followup  (next_follow_up_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE lead_activities (
+CREATE TABLE IF NOT EXISTS lead_activities (
     id            CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     lead_id       CHAR(36) NOT NULL,
     activity_type ENUM('call','email','whatsapp','meeting','note','status_change','task') NOT NULL,
@@ -1112,7 +1112,7 @@ CREATE TABLE lead_activities (
     INDEX idx_lead (lead_id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE franchise_enquiries (
+CREATE TABLE IF NOT EXISTS franchise_enquiries (
     id                  CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     name                VARCHAR(255) NOT NULL,
     email               VARCHAR(255) NOT NULL,
@@ -1130,7 +1130,7 @@ CREATE TABLE franchise_enquiries (
     FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE franchises (
+CREATE TABLE IF NOT EXISTS franchises (
     id                   CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     location_id          CHAR(36) NOT NULL UNIQUE,
     franchisee_id        CHAR(36) NOT NULL,
@@ -1148,7 +1148,7 @@ CREATE TABLE franchises (
     FOREIGN KEY (enquiry_id)    REFERENCES franchise_enquiries(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE newsletter_subscribers (
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
     id                CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     email             VARCHAR(255) NOT NULL UNIQUE,
     first_name        VARCHAR(100),
@@ -1163,7 +1163,7 @@ CREATE TABLE newsletter_subscribers (
     INDEX idx_email (email)
 ) ENGINE=InnoDB;
 
-CREATE TABLE email_campaigns (
+CREATE TABLE IF NOT EXISTS email_campaigns (
     id               CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     name             VARCHAR(255) NOT NULL,
     subject          VARCHAR(500),
@@ -1182,7 +1182,7 @@ CREATE TABLE email_campaigns (
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE email_campaign_recipients (
+CREATE TABLE IF NOT EXISTS email_campaign_recipients (
     id            CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     campaign_id   CHAR(36)     NOT NULL,
     subscriber_id CHAR(36),
@@ -1200,7 +1200,7 @@ CREATE TABLE email_campaign_recipients (
 -- M13: COMMUNITY & GAMIFICATION
 -- ============================================================
 
-CREATE TABLE forum_categories (
+CREATE TABLE IF NOT EXISTS forum_categories (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     slug          VARCHAR(100) NOT NULL UNIQUE,
     name          VARCHAR(100) NOT NULL,
@@ -1214,7 +1214,7 @@ CREATE TABLE forum_categories (
     FOREIGN KEY (course_id) REFERENCES courses(id)          ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE forum_threads (
+CREATE TABLE IF NOT EXISTS forum_threads (
     id            CHAR(36)    NOT NULL PRIMARY KEY DEFAULT (UUID()),
     category_id   INT UNSIGNED NOT NULL,
     author_id     CHAR(36)    NOT NULL,
@@ -1233,7 +1233,7 @@ CREATE TABLE forum_threads (
     INDEX idx_category (category_id, created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE forum_posts (
+CREATE TABLE IF NOT EXISTS forum_posts (
     id             CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     thread_id      CHAR(36) NOT NULL,
     author_id      CHAR(36) NOT NULL,
@@ -1249,7 +1249,7 @@ CREATE TABLE forum_posts (
     FOREIGN KEY (parent_post_id) REFERENCES forum_posts(id)   ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE forum_post_likes (
+CREATE TABLE IF NOT EXISTS forum_post_likes (
     post_id    CHAR(36) NOT NULL,
     user_id    CHAR(36) NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -1258,7 +1258,7 @@ CREATE TABLE forum_post_likes (
     FOREIGN KEY (user_id) REFERENCES users(id)        ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE student_projects (
+CREATE TABLE IF NOT EXISTS student_projects (
     id             CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     student_id     CHAR(36)     NOT NULL,
     course_id      CHAR(36),
@@ -1284,7 +1284,7 @@ CREATE TABLE student_projects (
     FOREIGN KEY (assignment_id) REFERENCES assignments(id)  ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE project_images (
+CREATE TABLE IF NOT EXISTS project_images (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     project_id CHAR(36) NOT NULL,
     image_url  TEXT NOT NULL,
@@ -1293,7 +1293,7 @@ CREATE TABLE project_images (
     FOREIGN KEY (project_id) REFERENCES student_projects(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE project_likes (
+CREATE TABLE IF NOT EXISTS project_likes (
     project_id CHAR(36) NOT NULL,
     user_id    CHAR(36) NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -1302,7 +1302,7 @@ CREATE TABLE project_likes (
     FOREIGN KEY (user_id)    REFERENCES users(id)             ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE point_types (
+CREATE TABLE IF NOT EXISTS point_types (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name         VARCHAR(100) NOT NULL UNIQUE,
     description  TEXT,
@@ -1310,7 +1310,7 @@ CREATE TABLE point_types (
     is_active    TINYINT(1) DEFAULT 1
 ) ENGINE=InnoDB;
 
-CREATE TABLE student_points (
+CREATE TABLE IF NOT EXISTS student_points (
     id             CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     student_id     CHAR(36)     NOT NULL,
     point_type_id  INT UNSIGNED NOT NULL,
@@ -1325,7 +1325,7 @@ CREATE TABLE student_points (
     INDEX idx_student (student_id, earned_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE badges (
+CREATE TABLE IF NOT EXISTS badges (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     slug         VARCHAR(100) NOT NULL UNIQUE,
     name         VARCHAR(100) NOT NULL,
@@ -1337,7 +1337,7 @@ CREATE TABLE badges (
     is_active    TINYINT(1) DEFAULT 1
 ) ENGINE=InnoDB;
 
-CREATE TABLE student_badges (
+CREATE TABLE IF NOT EXISTS student_badges (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     student_id  CHAR(36)     NOT NULL,
     badge_id    INT UNSIGNED NOT NULL,
@@ -1349,7 +1349,7 @@ CREATE TABLE student_badges (
     FOREIGN KEY (badge_id)   REFERENCES badges(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE achievements (
+CREATE TABLE IF NOT EXISTS achievements (
     id                INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     slug              VARCHAR(100) NOT NULL UNIQUE,
     title             VARCHAR(255) NOT NULL,
@@ -1362,7 +1362,7 @@ CREATE TABLE achievements (
     FOREIGN KEY (badge_id) REFERENCES badges(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE student_achievements (
+CREATE TABLE IF NOT EXISTS student_achievements (
     id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     student_id     CHAR(36)     NOT NULL,
     achievement_id INT UNSIGNED NOT NULL,
@@ -1373,7 +1373,7 @@ CREATE TABLE student_achievements (
     FOREIGN KEY (achievement_id) REFERENCES achievements(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE leaderboards (
+CREATE TABLE IF NOT EXISTS leaderboards (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     period_type  ENUM('weekly','monthly','all_time','course') NOT NULL,
     period_start DATE,
@@ -1383,7 +1383,7 @@ CREATE TABLE leaderboards (
     FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE leaderboard_entries (
+CREATE TABLE IF NOT EXISTS leaderboard_entries (
     id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     leaderboard_id INT UNSIGNED NOT NULL,
     student_id     CHAR(36)     NOT NULL,
@@ -1399,7 +1399,7 @@ CREATE TABLE leaderboard_entries (
 -- M14: NOTIFICATIONS & ANNOUNCEMENTS
 -- ============================================================
 
-CREATE TABLE notification_templates (
+CREATE TABLE IF NOT EXISTS notification_templates (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name       VARCHAR(100) NOT NULL UNIQUE COMMENT 'enrollment_confirmed, assignment_due',
     title      VARCHAR(255),
@@ -1413,7 +1413,7 @@ CREATE TABLE notification_templates (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
-CREATE TABLE notifications (
+CREATE TABLE IF NOT EXISTS notifications (
     id            CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     recipient_id  CHAR(36) NOT NULL,
     template_id   INT UNSIGNED,
@@ -1432,7 +1432,7 @@ CREATE TABLE notifications (
     INDEX idx_recipient (recipient_id, status, created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE notification_preferences (
+CREATE TABLE IF NOT EXISTS notification_preferences (
     user_id           CHAR(36)    NOT NULL,
     notification_type VARCHAR(100) NOT NULL,
     channel           ENUM('email','sms','push','in_app','whatsapp') NOT NULL,
@@ -1442,7 +1442,7 @@ CREATE TABLE notification_preferences (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE announcements (
+CREATE TABLE IF NOT EXISTS announcements (
     id              CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     title           VARCHAR(255) NOT NULL,
     content         TEXT NOT NULL,
@@ -1461,7 +1461,7 @@ CREATE TABLE announcements (
 -- M15: ANALYTICS & AUDIT
 -- ============================================================
 
-CREATE TABLE page_views (
+CREATE TABLE IF NOT EXISTS page_views (
     id           CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     session_id   VARCHAR(64),
     user_id      CHAR(36),
@@ -1482,7 +1482,7 @@ CREATE TABLE page_views (
     INDEX idx_path (page_path(200), created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE analytics_daily_summary (
+CREATE TABLE IF NOT EXISTS analytics_daily_summary (
     id                INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     summary_date      DATE NOT NULL UNIQUE,
     total_visitors    INT UNSIGNED DEFAULT 0,
@@ -1496,7 +1496,7 @@ CREATE TABLE analytics_daily_summary (
     INDEX idx_date (summary_date)
 ) ENGINE=InnoDB;
 
-CREATE TABLE course_analytics (
+CREATE TABLE IF NOT EXISTS course_analytics (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     course_id   CHAR(36)     NOT NULL,
     stat_date   DATE         NOT NULL,
@@ -1508,7 +1508,7 @@ CREATE TABLE course_analytics (
     FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
     id          CHAR(36)     NOT NULL PRIMARY KEY DEFAULT (UUID()),
     user_id     CHAR(36),
     action      VARCHAR(100) NOT NULL COMMENT 'course.created, payment.refunded',
@@ -1525,7 +1525,7 @@ CREATE TABLE audit_logs (
     INDEX idx_entity (entity_type, entity_id, created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE system_settings (
+CREATE TABLE IF NOT EXISTS system_settings (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `key`       VARCHAR(200) NOT NULL UNIQUE,
     value       TEXT,
@@ -1544,7 +1544,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- SEED: Default Roles
 -- ============================================================
 
-INSERT INTO roles (name, display_name, description, is_system) VALUES
+INSERT IGNORE INTO roles (name, display_name, description, is_system) VALUES
 ('super_admin', 'Super Admin',  'Full unrestricted system access', 1),
 ('admin',       'Admin',        'Day-to-day management', 1),
 ('instructor',  'Instructor',   'Manage own classes and grade students', 1),
@@ -1556,7 +1556,7 @@ INSERT INTO roles (name, display_name, description, is_system) VALUES
 -- SEED: Default Course Categories
 -- ============================================================
 
-INSERT INTO course_categories (slug, name, sort_order) VALUES
+INSERT IGNORE INTO course_categories (slug, name, sort_order) VALUES
 ('coding',           'Coding',           1),
 ('steam',            'STEAM',            2),
 ('innovation',       'Innovation',       3),
@@ -1567,7 +1567,7 @@ INSERT INTO course_categories (slug, name, sort_order) VALUES
 -- SEED: Default System Settings
 -- ============================================================
 
-INSERT INTO system_settings (`key`, value, type, category, description, is_public) VALUES
+INSERT IGNORE INTO system_settings (`key`, value, type, category, description, is_public) VALUES
 ('site.name',             'iTrainKids',        'string',  'general', 'Website name',                1),
 ('site.tagline',          'Code the Future',   'string',  'general', 'Site tagline',                1),
 ('site.currency',         'MYR',               'string',  'payment', 'Default currency',            1),

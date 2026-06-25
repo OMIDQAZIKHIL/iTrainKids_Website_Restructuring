@@ -14,7 +14,10 @@
       "PowerShell(Start-Process powershell -ArgumentList '-NoProfile -Command cd \\\\\"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\FrontEnd\\\\\"; npm start' -WindowStyle Normal)",
       "PowerShell(New-Item -ItemType Directory -Force \"d:\\\\Itrain Kids\\\\Itrain Kids Website\\\\iTrainkids-Website-main\\\\FrontEnd\\\\src\\\\admin\\\\components\\\\cms\")",
       "PowerShell(Get-Process -Name \"node\" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq \"\" } | ForEach-Object { $_.Id }; Write-Host \"Listed node processes\")",
-      "PowerShell($processes = Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue; if \\($processes\\) { $pid5000 = $processes.OwningProcess; Stop-Process -Id $pid5000 -Force; Write-Host \"Killed PID $pid5000\" } else { Write-Host \"Nothing on port 5000\" })"
+      "PowerShell($processes = Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue; if \\($processes\\) { $pid5000 = $processes.OwningProcess; Stop-Process -Id $pid5000 -Force; Write-Host \"Killed PID $pid5000\" } else { Write-Host \"Nothing on port 5000\" })",
+      "PowerShell(& mysql -u root -pRoot -e \"CREATE DATABASE IF NOT EXISTS itrainkids CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; SELECT 'Database ready.' AS status;\" 2>&1)",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 8.0\\\\bin\\\\mysql.exe\" -u root -pRoot -e \"SHOW DATABASES LIKE 'itrainkids';\" 2>&1 | Where-Object { $_ -notmatch 'Warning' })",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 8.0\\\\bin\\\\mysql.exe\" -u root -pRoot -e \"SHOW DATABASES;\" 2>&1 | Where-Object { $_ -notmatch 'Warning' })"
     ]
   }
 }

@@ -1,43 +1,159 @@
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
+const T = require('./emailTemplates');
 
-const getTransporter = () => {
-  if (!process.env.EMAIL_HOST) return null;
-  return nodemailer.createTransport({
-    host: process.env.EMAIL_HOST,
-    port: parseInt(process.env.EMAIL_PORT) || 587,
-    secure: process.env.EMAIL_SECURE === 'true',
-    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-  });
+// Lazy-initialize the Resend client so missing keys only surface at send time
+let _client = null;
+const resendClient = () => {
+  if (!_client) _client = new Resend(process.env.RESEND_API_KEY);
+  return _client;
 };
 
-const sendPasswordResetEmail = async (email, resetToken, adminName) => {
-  const resetUrl = `${process.env.ADMIN_URL || 'http://localhost:3000'}/admin/reset-password?token=${resetToken}`;
+const getSender = () =>
+  process.env.NODE_ENV === 'production'
+    ? (process.env.EMAIL_FROM_PROD || '"iTrainKids" <noreply@itrainkids.com>')
+    : (process.env.EMAIL_FROM_DEV  || 'iTrainKids <onboarding@resend.dev>');
 
-  const html = `
-    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:40px;box-shadow:0 4px 24px rgba(0,0,0,.08)">
-      <h2 style="color:#0f172a;margin-bottom:4px">Password Reset</h2>
-      <p style="color:#475569">Hi ${adminName},</p>
-      <p style="color:#475569">You requested a password reset for the iTrainKids Admin Panel.</p>
-      <a href="${resetUrl}" style="display:inline-block;background:#6366f1;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:600;margin:20px 0">Reset Password</a>
-      <p style="color:#94a3b8;font-size:13px">This link expires in <strong>1 hour</strong>. If you did not request this, you can safely ignore this email.</p>
-      <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0"/>
-      <p style="color:#94a3b8;font-size:12px">iTrainKids Malaysia — Admin Panel</p>
-    </div>`;
+const getAdminEmail = () => process.env.ADMIN_EMAIL || 'omid.qazikhil2020@gmail.com';
 
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.log('\n📧 [DEV] Password Reset Email');
-    console.log(`   To:  ${email}`);
-    console.log(`   URL: ${resetUrl}\n`);
-    return;
+// ── Core send ──────────────────────────────────────────────────────────────────
+
+/**
+ * Base send function — all named helpers go through this.
+ * @param {{ to: string|string[], subject: string, html: string, from?: string }} opts
+ */
+const sendEmail = async ({ to, subject, html, from }) => {
+  const sender     = from || getSender();
+  const recipients = Array.isArray(to) ? to : [to];
+
+  if (!process.env.RESEND_API_KEY) {
+    console.log('\n📧 [DEV] Email suppressed — set RESEND_API_KEY in .env to enable delivery');
+    console.log(`   To:      ${recipients.join(', ')}`);
+    console.log(`   Subject: ${subject}\n`);
+    return { success: true, dev: true };
   }
 
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM || '"iTrainKids Admin" <noreply@itrainkids.com>',
-    to: email,
-    subject: 'Admin Password Reset — iTrainKids',
+  const { data, error } = await resendClient().emails.send({
+    from: sender,
+    to:   recipients,
+    subject,
     html,
+  });
+
+  if (error) {
+    console.error('❌ [Resend] Send failed:', error.message || error);
+    throw new Error(error.message || 'Email delivery failed');
+  }
+
+  console.log(`✅ [Resend] Sent → ${data?.id}  to: ${recipients.join(', ')}`);
+  return { success: true, id: data?.id };
+};
+
+// ── Named send functions ───────────────────────────────────────────────────────
+
+/**
+ * Admin password reset link.
+ * Called by authController.forgotPassword().
+ */
+const sendPasswordResetEmail = (email, resetToken, adminName) => {
+  const resetUrl = `${process.env.ADMIN_URL || 'http://localhost:3000'}/admin/reset-password?token=${resetToken}`;
+  return sendEmail({
+    to:      email,
+    subject: 'Admin Password Reset — iTrainKids',
+    html:    T.passwordReset(adminName, resetUrl),
   });
 };
 
-module.exports = { sendPasswordResetEmail };
+/**
+ * Admin inbox notification when a contact form is submitted.
+ * Called by contactController.submitContact().
+ * @param {{ id, name, email, phone, course, message }} submission
+ */
+const sendContactNotification = (submission) =>
+  sendEmail({
+    to:      getAdminEmail(),
+    subject: `New Contact Form Submission — ${submission.name}`,
+    html:    T.contactNotification(submission),
+  });
+
+/**
+ * Welcome email to a new newsletter subscriber.
+ * Called by newsletterController.subscribe().
+ */
+const sendNewsletterWelcome = (email) =>
+  sendEmail({
+    to:      email,
+    subject: 'Welcome to the iTrainKids Newsletter!',
+    html:    T.newsletterWelcome(email),
+  });
+
+/**
+ * Admin inbox notification when a franchise enquiry is submitted.
+ * Called by franchiseController.submitFranchiseEnquiry().
+ * @param {{ id, name, email, phone, city, country, investment_budget, business_background, motivation }} enquiry
+ */
+const sendFranchiseNotification = (enquiry) =>
+  sendEmail({
+    to:      getAdminEmail(),
+    subject: `New Franchise Enquiry — ${enquiry.name}`,
+    html:    T.franchiseNotification(enquiry),
+  });
+
+// ── Future features — ready to use when the features are built ─────────────────
+
+/**
+ * Enrollment confirmation sent to the student/parent.
+ * Use when the enrollment feature is implemented.
+ * @param {{ studentName, courseName, startDate, venue, email }} enrollment
+ */
+const sendEnrollmentConfirmation = (enrollment) =>
+  sendEmail({
+    to:      enrollment.email,
+    subject: `Enrollment Confirmed — ${enrollment.courseName}`,
+    html:    T.enrollmentConfirmation(enrollment),
+  });
+
+/**
+ * Event registration confirmation sent to the attendee.
+ * Use when event registration is implemented.
+ * @param {{ attendeeName, attendeeEmail, eventName, eventDate, venue, ticketRef }} registration
+ */
+const sendEventRegistrationConfirmation = (registration) =>
+  sendEmail({
+    to:      registration.attendeeEmail,
+    subject: `You're Registered — ${registration.eventName}`,
+    html:    T.eventRegistrationConfirmation(registration),
+  });
+
+/**
+ * Pre-event reminder sent to the attendee.
+ * @param {{ attendeeName, attendeeEmail, eventName, eventDate, venue, ticketRef }} registration
+ */
+const sendEventReminder = (registration) =>
+  sendEmail({
+    to:      registration.attendeeEmail,
+    subject: `Reminder: ${registration.eventName} is coming up!`,
+    html:    T.eventReminder(registration),
+  });
+
+/**
+ * Admin notification when a new event registration is received.
+ * @param {{ attendeeName, attendeeEmail, eventName, eventDate, ticketRef }} registration
+ */
+const sendEventRegistrationAdminNotification = (registration) =>
+  sendEmail({
+    to:      getAdminEmail(),
+    subject: `New Event Registration — ${registration.eventName}`,
+    html:    T.eventRegistrationAdminNotification(registration),
+  });
+
+module.exports = {
+  sendEmail,
+  sendPasswordResetEmail,
+  sendContactNotification,
+  sendNewsletterWelcome,
+  sendFranchiseNotification,
+  sendEnrollmentConfirmation,
+  sendEventRegistrationConfirmation,
+  sendEventReminder,
+  sendEventRegistrationAdminNotification,
+};

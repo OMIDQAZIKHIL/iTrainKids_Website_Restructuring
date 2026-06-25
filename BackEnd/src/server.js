@@ -1,8 +1,6 @@
 require('dotenv').config();
 
-// ── Database: initialise tables + seed data on first run ──────
 const { init } = require('./config/initDb');
-init();
 
 const express     = require('express');
 const cors        = require('cors');
@@ -15,21 +13,20 @@ const path        = require('path');
 const contactRoutes      = require('./routes/contact');
 const coursesRoutes      = require('./routes/courses');
 const newsletterRoutes   = require('./routes/newsletter');
+const franchiseRoutes    = require('./routes/franchise');
 const publicEventsRoutes = require('./routes/events');
 const adminAuthRoutes    = require('./routes/admin/auth');
 const adminDashRoutes    = require('./routes/admin/dashboard');
 const adminEventsRoutes  = require('./routes/admin/events');
 const adminNewsRoutes    = require('./routes/admin/news');
 const adminMediaRoutes   = require('./routes/admin/media');
-const dbViewerRoutes     = require('./routes/dbViewer');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
 
-// ── Security headers (relaxed for file preview + DB viewer) ───
+// ── Security headers ───────────────────────────────────────────
 app.use(helmet({
-  crossOriginResourcePolicy:  { policy: 'cross-origin' },
-  contentSecurityPolicy: false,   // DB viewer loads Bootstrap from CDN
+  crossOriginResourcePolicy: { policy: 'cross-origin' }, // allow uploads to be loaded by the frontend
 }));
 app.use(morgan('dev'));
 app.use(cookieParser());
@@ -38,7 +35,6 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // ── Static files ───────────────────────────────────────────────
 app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
-app.use('/public',  express.static(path.join(__dirname, '../public')));
 
 // ── CORS ───────────────────────────────────────────────────────
 app.use(cors({
@@ -57,11 +53,16 @@ const contactLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, max: 5,
   message:  { success: false, message: 'Too many contact requests. Try again in an hour.' },
 });
+const franchiseLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 3,
+  message:  { success: false, message: 'Too many franchise enquiry requests. Try again in an hour.' },
+});
 
 // ── Public routes ──────────────────────────────────────────────
-app.use('/api/contact',    contactLimiter, contactRoutes);
+app.use('/api/contact',    contactLimiter,   contactRoutes);
 app.use('/api/courses',    coursesRoutes);
 app.use('/api/newsletter', newsletterRoutes);
+app.use('/api/franchise',  franchiseLimiter, franchiseRoutes);
 app.use('/api/events',     publicEventsRoutes);
 
 // ── Admin routes ───────────────────────────────────────────────
@@ -70,9 +71,6 @@ app.use('/api/admin/dashboard', adminDashRoutes);
 app.use('/api/admin/events',    adminEventsRoutes);
 app.use('/api/admin/news',      adminNewsRoutes);
 app.use('/api/admin/media',     adminMediaRoutes);
-
-// ── Database viewer (browser UI) ──────────────────────────────
-app.use('/db-viewer', dbViewerRoutes);
 
 // ── Health check ───────────────────────────────────────────────
 app.get('/api/health', (_req, res) =>
@@ -90,10 +88,16 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ success: false, message: err.message || 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-  console.log(`\n🚀 iTrainKids API     → http://localhost:${PORT}/api/health`);
-  console.log(`🗄️  Database Viewer   → http://localhost:${PORT}/db-viewer`);
-  console.log(`📁 Uploads served    → http://localhost:${PORT}/uploads\n`);
-});
+init()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`\n🚀 iTrainKids API → http://localhost:${PORT}/api/health`);
+      console.log(`📁 Uploads served → http://localhost:${PORT}/uploads\n`);
+    });
+  })
+  .catch((err) => {
+    console.error('❌ Database initialization failed:', err.message);
+    process.exit(1);
+  });
 
 module.exports = app;
