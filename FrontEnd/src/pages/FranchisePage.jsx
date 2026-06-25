@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft, ChevronRight, CheckCircle, Globe, Users, BookOpen,
   TrendingUp, Phone, Mail, MessageCircle, MapPin, Star, Award,
-  Briefcase, LifeBuoy, Layers, Zap,
+  Briefcase, LifeBuoy, Layers, Zap, AlertCircle, Send,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { franchiseApi } from '../services/api';
 import './FranchisePage.css';
 
 /* ── Static data ── */
@@ -71,11 +72,27 @@ const TESTIMONIALS = [
 
 /* ── Component ── */
 export default function FranchisePage() {
-  const [form, setForm]     = useState({ name: '', email: '', phone: '', city: '' });
-  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState({
+    name: '', email: '', phone: '', city: '', investment_budget: '', message: '',
+  });
+  const [status, setStatus] = useState('idle'); // idle | loading | success | error
+  const [errMsg, setErrMsg] = useState('');
 
   const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
-  const handleSubmit = e => { e.preventDefault(); setSubmitted(true); };
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    setStatus('loading');
+    setErrMsg('');
+    try {
+      await franchiseApi.submit(form);
+      setStatus('success');
+      setForm({ name: '', email: '', phone: '', city: '', investment_budget: '', message: '' });
+    } catch (err) {
+      setErrMsg(err.message || 'Something went wrong. Please try again.');
+      setStatus('error');
+    }
+  };
 
   return (
     <div className="fr">
@@ -279,11 +296,17 @@ export default function FranchisePage() {
 
           {/* Right — form */}
           <div className="fr-form-wrap">
-            {submitted ? (
+            {status === 'success' ? (
               <div className="fr-form-success">
                 <CheckCircle size={40} className="fr-success-icon" />
                 <h3>Thank You!</h3>
-                <p>We've received your enquiry and will be in touch within 48 hours with the franchise offer document.</p>
+                <p>
+                  We've received your enquiry and will send you the franchise offer document
+                  within 48 hours. Check your inbox for a confirmation email.
+                </p>
+                <button className="btn fr-btn-ghost" onClick={() => setStatus('idle')}>
+                  Submit another enquiry
+                </button>
               </div>
             ) : (
               <form className="fr-form" onSubmit={handleSubmit}>
@@ -291,7 +314,7 @@ export default function FranchisePage() {
                 <p className="fr-form-sub">Our team responds within 48 hours.</p>
 
                 <div className="fr-field">
-                  <label className="fr-label">Full Name</label>
+                  <label className="fr-label">Full Name <span className="fr-req">*</span></label>
                   <input
                     className="fr-input" name="name" type="text"
                     placeholder="Your full name"
@@ -299,7 +322,7 @@ export default function FranchisePage() {
                   />
                 </div>
                 <div className="fr-field">
-                  <label className="fr-label">Email Address</label>
+                  <label className="fr-label">Email Address <span className="fr-req">*</span></label>
                   <input
                     className="fr-input" name="email" type="email"
                     placeholder="your@email.com"
@@ -307,7 +330,7 @@ export default function FranchisePage() {
                   />
                 </div>
                 <div className="fr-field">
-                  <label className="fr-label">Phone / WhatsApp</label>
+                  <label className="fr-label">Phone / WhatsApp <span className="fr-req">*</span></label>
                   <input
                     className="fr-input" name="phone" type="tel"
                     placeholder="+60 12 345 6789"
@@ -322,9 +345,38 @@ export default function FranchisePage() {
                     value={form.city} onChange={handleChange}
                   />
                 </div>
+                <div className="fr-field">
+                  <label className="fr-label">Investment Budget (approx.)</label>
+                  <select className="fr-input" name="investment_budget" value={form.investment_budget} onChange={handleChange}>
+                    <option value="">Select a range…</option>
+                    <option value="Under MYR 50,000">Under MYR 50,000</option>
+                    <option value="MYR 50,000 – 100,000">MYR 50,000 – 100,000</option>
+                    <option value="MYR 100,000 – 200,000">MYR 100,000 – 200,000</option>
+                    <option value="MYR 200,000 – 500,000">MYR 200,000 – 500,000</option>
+                    <option value="Above MYR 500,000">Above MYR 500,000</option>
+                    <option value="Open to discuss">Open to discuss</option>
+                  </select>
+                </div>
+                <div className="fr-field">
+                  <label className="fr-label">Message / Additional Information</label>
+                  <textarea
+                    className="fr-input fr-textarea" name="message"
+                    placeholder="Tell us about your business background, motivation, or any questions you have…"
+                    value={form.message} onChange={handleChange}
+                    rows={4}
+                  />
+                </div>
 
-                <button type="submit" className="btn fr-btn-submit">
-                  Send Enquiry <ChevronRight size={16} />
+                {status === 'error' && (
+                  <div className="fr-error-box">
+                    <AlertCircle size={14} /> {errMsg}
+                  </div>
+                )}
+
+                <button type="submit" className="btn fr-btn-submit" disabled={status === 'loading'}>
+                  {status === 'loading'
+                    ? <><span className="fr-spinner" /> Sending…</>
+                    : <>Send Enquiry <ChevronRight size={16} /></>}
                 </button>
                 <p className="fr-form-note">No spam. No commitment. Just a friendly conversation.</p>
               </form>

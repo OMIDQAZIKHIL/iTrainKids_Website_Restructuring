@@ -18,8 +18,10 @@ const publicEventsRoutes = require('./routes/events');
 const adminAuthRoutes    = require('./routes/admin/auth');
 const adminDashRoutes    = require('./routes/admin/dashboard');
 const adminEventsRoutes  = require('./routes/admin/events');
-const adminNewsRoutes    = require('./routes/admin/news');
-const adminMediaRoutes   = require('./routes/admin/media');
+const adminNewsRoutes     = require('./routes/admin/news');
+const adminMediaRoutes    = require('./routes/admin/media');
+const adminContactsRoutes  = require('./routes/admin/contacts');
+const adminFranchiseRoutes = require('./routes/admin/franchise');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -71,6 +73,8 @@ app.use('/api/admin/dashboard', adminDashRoutes);
 app.use('/api/admin/events',    adminEventsRoutes);
 app.use('/api/admin/news',      adminNewsRoutes);
 app.use('/api/admin/media',     adminMediaRoutes);
+app.use('/api/admin/contacts',  adminContactsRoutes);
+app.use('/api/admin/franchise', adminFranchiseRoutes);
 
 // ── Health check ───────────────────────────────────────────────
 app.get('/api/health', (_req, res) =>

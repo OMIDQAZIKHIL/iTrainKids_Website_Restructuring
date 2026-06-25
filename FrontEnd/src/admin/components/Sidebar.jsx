@@ -20,7 +20,7 @@ const GROUPS = [
       { to: '/admin/enrollments', icon: GraduationCap, label: 'Enrollments', soon: true },
       { to: '/admin/courses',     icon: BookOpen,       label: 'Courses',     soon: true },
       { to: '/admin/events',      icon: Calendar,       label: 'Events'      },
-      { to: '/admin/contacts',    icon: Mail,           label: 'Contacts',    soon: true },
+      { to: '/admin/contacts',    icon: Mail,           label: 'Contacts'                },
     ],
   },
   {
@@ -33,7 +33,7 @@ const GROUPS = [
   {
     label: 'Business',
     items: [
-      { to: '/admin/franchise', icon: Building2, label: 'Franchise', soon: true },
+      { to: '/admin/franchise', icon: Building2, label: 'Franchise'             },
       { to: '/admin/locations', icon: MapPin,    label: 'Locations', soon: true },
     ],
   },
@@ -45,7 +45,7 @@ const GROUPS = [
   },
 ];
 
-export default function Sidebar({ collapsed, onToggle }) {
+export default function Sidebar({ collapsed, onToggle, badges = {} }) {
   const { admin, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -80,25 +80,35 @@ export default function Sidebar({ collapsed, onToggle }) {
         {GROUPS.map(group => (
           <div key={group.label} className="sb-group">
             {!collapsed && <p className="sb-group-label">{group.label}</p>}
-            {group.items.map(({ to, icon: Icon, label, soon }) => (
-              <NavLink
-                key={to}
-                to={soon ? '#' : to}
-                onClick={e => soon && e.preventDefault()}
-                className={({ isActive }) =>
-                  `sb-link${isActive && !soon ? ' active' : ''}${soon ? ' soon' : ''}`
-                }
-                title={collapsed ? label : undefined}
-              >
-                <Icon className="sb-icon" />
-                {!collapsed && (
-                  <>
-                    <span className="sb-label">{label}</span>
-                    {soon && <span className="sb-badge">Soon</span>}
-                  </>
-                )}
-              </NavLink>
-            ))}
+            {group.items.map(({ to, icon: Icon, label, soon }) => {
+              const routeKey   = to.replace('/admin/', '');
+              const badgeCount = badges[routeKey] || 0;
+              return (
+                <NavLink
+                  key={to}
+                  to={soon ? '#' : to}
+                  onClick={e => soon && e.preventDefault()}
+                  className={({ isActive }) =>
+                    `sb-link${isActive && !soon ? ' active' : ''}${soon ? ' soon' : ''}`
+                  }
+                  title={collapsed ? label : undefined}
+                >
+                  <Icon className="sb-icon" />
+                  {!collapsed && (
+                    <>
+                      <span className="sb-label">{label}</span>
+                      {soon && <span className="sb-badge">Soon</span>}
+                      {!soon && badgeCount > 0 && (
+                        <span className="sb-notif-badge">{badgeCount}</span>
+                      )}
+                    </>
+                  )}
+                  {collapsed && !soon && badgeCount > 0 && (
+                    <span className="sb-notif-dot" />
+                  )}
+                </NavLink>
+              );
+            })}
           </div>
         ))}
       </nav>

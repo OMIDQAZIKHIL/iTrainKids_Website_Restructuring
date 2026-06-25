@@ -9,12 +9,14 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import './EventsPage.css';
 
-const API_BASE = 'http://localhost:5000';
+const API_BASE = (process.env.REACT_APP_API_URL || 'http://localhost:5000/api')
+  .replace(/\/api\/?$/, '');
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 function formatDate(dateStr) {
   if (!dateStr) return '';
-  const d = new Date(dateStr + 'T00:00:00');
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (isNaN(d)) return '';
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 function formatTime(t) {
@@ -25,7 +27,7 @@ function formatTime(t) {
 }
 function stripHtml(html) {
   if (!html) return '';
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /* ── YouTube embed ───────────────────────────────────────────── */

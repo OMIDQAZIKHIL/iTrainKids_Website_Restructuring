@@ -84,10 +84,18 @@ async function init() {
       source_page     VARCHAR(50)  DEFAULT 'contact_page',
       status          ENUM('new','read','responded','spam','converted') DEFAULT 'new',
       assigned_to     CHAR(36),
+      responded_by    CHAR(36),
+      responded_at    DATETIME,
       internal_notes  TEXT,
       submitted_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_status (status, submitted_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  // Patch existing contact_submissions tables that pre-date responded_by / responded_at
+  await Promise.all([
+    db.query(`ALTER TABLE contact_submissions ADD COLUMN responded_by CHAR(36) AFTER assigned_to`).catch(() => {}),
+    db.query(`ALTER TABLE contact_submissions ADD COLUMN responded_at DATETIME AFTER responded_by`).catch(() => {}),
+  ]);
 
   await q(`
     CREATE TABLE IF NOT EXISTS newsletter_subscribers (
@@ -307,14 +315,19 @@ async function init() {
       city                VARCHAR(100),
       country             VARCHAR(100) DEFAULT 'Malaysia',
       investment_budget   VARCHAR(100),
+      message             TEXT,
       business_background TEXT,
       motivation          TEXT,
       status              ENUM('new','contacted','interested','application_sent','approved','rejected','on_hold') DEFAULT 'new',
       assigned_to         CHAR(36),
       internal_notes      TEXT,
       submitted_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_status (status, submitted_at),
       FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  // Patch existing franchise_enquiries tables missing the message column
+  await db.query(`ALTER TABLE franchise_enquiries ADD COLUMN message TEXT AFTER investment_budget`).catch(() => {});
 
   // ── M09: Analytics & Audit ─────────────────────────────────────
   await q(`
@@ -341,9 +354,13 @@ async function init() {
       old_values  JSON,
       new_values  JSON,
       ip_address  VARCHAR(45),
+      user_agent  TEXT,
       created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_entity (entity_type, entity_id, created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  // Patch existing audit_logs tables missing user_agent
+  await db.query(`ALTER TABLE audit_logs ADD COLUMN user_agent TEXT AFTER ip_address`).catch(() => {});
 
   await q(`
     CREATE TABLE IF NOT EXISTS system_settings (

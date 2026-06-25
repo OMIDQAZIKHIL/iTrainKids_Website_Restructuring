@@ -23,6 +23,10 @@ export const contactApi = {
   submit: data => api.post('/contact', data),
 };
 
+export const franchiseApi = {
+  submit: data => api.post('/franchise', data),
+};
+
 export const newsletterApi = {
   subscribe: email => api.post('/newsletter', { email }),
 };

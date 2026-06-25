@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute       from './components/ProtectedRoute';
@@ -13,12 +13,31 @@ import EventFormPage        from './pages/EventFormPage';
 import NewsPage             from './pages/NewsPage';
 import NewsEditorPage       from './pages/NewsEditorPage';
 import MediaLibraryPage     from './pages/MediaLibraryPage';
+import ContactsPage         from './pages/ContactsPage';
+import FranchisesPage       from './pages/FranchisesPage';
+import adminApi             from './utils/adminApi';
 import './admin.css';
 
 function AdminLayout() {
   const [collapsed,  setCollapsed]  = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [badges,     setBadges]     = useState({});
   const { showTimeout, stayLoggedIn, logout } = useAuth();
+
+  // Poll for notification badge counts every 30 s
+  useEffect(() => {
+    const fetchBadges = () => {
+      adminApi.get('/contacts/badge')
+        .then(res => setBadges(b => ({ ...b, contacts: res.count || 0 })))
+        .catch(() => {});
+      adminApi.get('/franchise/badge')
+        .then(res => setBadges(b => ({ ...b, franchise: res.count || 0 })))
+        .catch(() => {});
+    };
+    fetchBadges();
+    const id = setInterval(fetchBadges, 30000);
+    return () => clearInterval(id);
+  }, []);
 
   return (
     <div className="admin-root admin-layout">
@@ -27,6 +46,7 @@ function AdminLayout() {
         collapsed={collapsed}
         onToggle={() => { setCollapsed(v => !v); setMobileOpen(false); }}
         className={mobileOpen ? 'mobile-open' : ''}
+        badges={badges}
       />
 
       {mobileOpen && (
@@ -52,7 +72,9 @@ function AdminLayout() {
             <Route path="news"            element={<NewsPage />} />
             <Route path="news/new"        element={<NewsEditorPage />} />
             <Route path="news/:id/edit"   element={<NewsEditorPage />} />
-            <Route path="media"           element={<MediaLibraryPage />} />
+            <Route path="media"            element={<MediaLibraryPage />} />
+            <Route path="contacts"         element={<ContactsPage />} />
+            <Route path="franchise"        element={<FranchisesPage />} />
             <Route path="*"               element={<Navigate to="dashboard" replace />} />
           </Routes>
         </main>

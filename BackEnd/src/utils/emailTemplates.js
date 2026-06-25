@@ -98,7 +98,7 @@ const newsletterWelcome = (email) =>
 /**
  * Admin notification — new franchise enquiry
  */
-const franchiseNotification = ({ id, name, email, phone, city, country, investment_budget, business_background, motivation }) =>
+const franchiseNotification = ({ id, name, email, phone, city, country, investment_budget, message }) =>
   wrap(`
     <h2 style="color:${C.dark};margin:0 0 8px">New Franchise Enquiry</h2>
     <p style="color:${C.body}">A new franchise enquiry was submitted via the iTrainKids website.</p>
@@ -106,14 +106,44 @@ const franchiseNotification = ({ id, name, email, phone, city, country, investme
       row('Name',              name),
       row('Email',             `<a href="mailto:${email}" style="color:${C.primary}">${email}</a>`),
       row('Phone',             phone),
-      row('City',              city),
-      row('Country',           country),
-      row('Investment Budget', investment_budget),
+      row('City',              city || '—'),
+      row('Country',           country || '—'),
+      row('Investment Budget', investment_budget || '—'),
       row('Submission ID',     id),
     ])}
-    ${blockquote('Business Background', business_background)}
-    ${blockquote('Motivation',          motivation)}
+    ${message ? blockquote('Additional Information', message) : ''}
     <p style="color:${C.muted};font-size:13px">Manage this enquiry in your admin dashboard.</p>`);
+
+/**
+ * Confirmation email sent to the franchise enquirer
+ */
+const franchiseConfirmation = ({ name }) =>
+  wrap(`
+    <h2 style="color:${C.dark};margin:0 0 8px">Thank You for Your Interest!</h2>
+    <p style="color:${C.body}">Hi ${name},</p>
+    <p style="color:${C.body}">
+      We&rsquo;ve received your franchise enquiry and we&rsquo;re excited to connect with you!
+      Our franchise team will review your submission and get back to you within
+      <strong>2 business days</strong>.
+    </p>
+    <p style="color:${C.body}">Here&rsquo;s what happens next:</p>
+    <ol style="color:${C.body};padding-left:20px;line-height:1.8">
+      <li>Our team reviews your enquiry</li>
+      <li>We send you the full <strong>iTrainKids Franchise Offer document</strong></li>
+      <li>We schedule a personal briefing call at your convenience</li>
+    </ol>
+    <p style="color:${C.body}">
+      In the meantime, feel free to reach us directly:
+    </p>
+    ${table([
+      row('Email',    '<a href="mailto:info@itrainkids.com" style="color:' + C.primary + '">info@itrainkids.com</a>'),
+      row('Phone',    '<a href="tel:+60327330337" style="color:' + C.primary + '">+603 2733 0337</a>'),
+      row('WhatsApp', '<a href="https://wa.link/ijjlze" style="color:' + C.primary + '">Chat on WhatsApp</a>'),
+    ])}
+    <p style="color:${C.muted};font-size:13px">
+      This is an automated confirmation. Please do not reply to this email directly —
+      use the contact details above to reach our team.
+    </p>`);
 
 // ── Future feature stubs ───────────────────────────────────────────────────────
 // These templates are ready for use when enrollment and event registration
@@ -198,11 +228,33 @@ const eventRegistrationAdminNotification = ({ attendeeName, attendeeEmail, event
     ])}
     <p style="color:${C.muted};font-size:13px">Manage registrations in your admin dashboard.</p>`);
 
+/**
+ * Reply to a contact form submitter — sent directly to their email
+ * @param {{ name, subject, message }} opts
+ */
+const contactReply = ({ name, subject, message }) =>
+  wrap(`
+    <h2 style="color:${C.dark};margin:0 0 8px">${subject || 'Re: Your Enquiry'}</h2>
+    <p style="color:${C.body}">Hi ${name},</p>
+    <p style="color:${C.body}">
+      Thank you for reaching out to iTrainKids. Here is our response to your enquiry:
+    </p>
+    ${blockquote('Our Response', message)}
+    <p style="color:${C.body}">
+      If you have any further questions, please don&rsquo;t hesitate to get in touch.
+      We&rsquo;re happy to help!
+    </p>
+    <p style="color:${C.muted};font-size:13px">
+      This is a reply to your enquiry submitted via iTrainKids.com.
+    </p>`);
+
 module.exports = {
   passwordReset,
   contactNotification,
+  contactReply,
   newsletterWelcome,
   franchiseNotification,
+  franchiseConfirmation,
   enrollmentConfirmation,
   eventRegistrationConfirmation,
   eventReminder,

@@ -48,7 +48,8 @@ const SOCIALS = [
 export default function Footer() {
   return (
     <footer className="footer">
-      <div className="footer-main wrap">
+      <div className="footer-accent-bar" />
+      <div className="footer-main">
 
         <div className="f-brand">
           <div className="f-logo">
@@ -117,7 +118,9 @@ export default function Footer() {
 
       </div>
 
-      <div className="footer-bar wrap">
+      <div className="footer-divider" />
+
+      <div className="footer-bar">
         <p>© {new Date().getFullYear()} iTrainKids Malaysia — A member of iTrainAsia</p>
         <p>Built for the next generation of innovators 🚀</p>
       </div>

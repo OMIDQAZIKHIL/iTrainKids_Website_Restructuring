@@ -31,12 +31,19 @@ async function getAttachments(eventId) {
   return rows;
 }
 
+function toDateString(val) {
+  if (!val) return null;
+  if (val instanceof Date) return val.toISOString().split('T')[0];
+  if (typeof val === 'string') return val.slice(0, 10); // 'YYYY-MM-DD...' → 'YYYY-MM-DD'
+  return String(val);
+}
+
 async function rowToEvent(row) {
   if (!row) return null;
   return {
     ...row,
     banner:           row.banner_url,
-    date:             row.event_date,
+    date:             toDateString(row.event_date),   // always 'YYYY-MM-DD' string
     venue:            row.venue_name,
     time:             row.start_time,
     endTime:          row.end_time,
@@ -51,25 +58,35 @@ async function rowToEvent(row) {
 
 /* ── Public ───────────────────────────────────────────────────── */
 exports.listPublic = async (req, res) => {
-  const { search, limit=50 } = req.query;
-  const lim = parseInt(limit) || 50;
-  let sql = `SELECT * FROM events WHERE status='published' AND deleted_at IS NULL`;
-  const params = [];
-  if (search) { sql += ` AND (title LIKE ? OR venue_name LIKE ?)`; const q=`%${search}%`; params.push(q,q); }
-  sql += ` ORDER BY event_date ASC LIMIT ${lim}`;
-  const [rawRows] = await db.execute(sql, params);
-  const rows = await Promise.all(rawRows.map(rowToEvent));
-  res.json({ success:true, data:rows, total:rows.length });
+  try {
+    const { search, limit = 50 } = req.query;
+    const lim = parseInt(limit) || 50;
+    let sql = `SELECT * FROM events WHERE status='published' AND deleted_at IS NULL`;
+    const params = [];
+    if (search) { sql += ` AND (title LIKE ? OR venue_name LIKE ?)`; const q = `%${search}%`; params.push(q, q); }
+    sql += ` ORDER BY is_featured DESC, event_date ASC LIMIT ${lim}`;
+    const [rawRows] = await db.execute(sql, params);
+    const rows = await Promise.all(rawRows.map(rowToEvent));
+    res.json({ success: true, data: rows, total: rows.length });
+  } catch (e) {
+    console.error('events.listPublic error:', e.message);
+    res.status(500).json({ success: false, message: 'Failed to load events' });
+  }
 };
 
 exports.getOnePublic = async (req, res) => {
-  const [rows] = await db.execute(
-    `SELECT * FROM events WHERE id=? AND status='published' AND deleted_at IS NULL`,
-    [req.params.id]
-  );
-  const row = rows[0];
-  if (!row) return res.status(404).json({ success:false, message:'Event not found' });
-  res.json({ success:true, data:await rowToEvent(row) });
+  try {
+    const [rows] = await db.execute(
+      `SELECT * FROM events WHERE id=? AND status='published' AND deleted_at IS NULL`,
+      [req.params.id]
+    );
+    const row = rows[0];
+    if (!row) return res.status(404).json({ success: false, message: 'Event not found' });
+    res.json({ success: true, data: await rowToEvent(row) });
+  } catch (e) {
+    console.error('events.getOnePublic error:', e.message);
+    res.status(500).json({ success: false, message: 'Failed to load event' });
+  }
 };
 
 /* ── Admin ────────────────────────────────────────────────────── */

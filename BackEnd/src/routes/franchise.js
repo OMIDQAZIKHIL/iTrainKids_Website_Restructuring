@@ -11,6 +11,7 @@ router.post('/', [
   body('city').optional().trim(),
   body('country').optional().trim(),
   body('investment_budget').optional().trim(),
+  body('message').optional().trim().isLength({ max: 3000 }).withMessage('Message must be under 3000 characters'),
   body('business_background').optional().trim().isLength({ max: 2000 }).withMessage('Business background must be under 2000 characters'),
   body('motivation').optional().trim().isLength({ max: 2000 }).withMessage('Motivation must be under 2000 characters'),
 ], submitFranchiseEnquiry);

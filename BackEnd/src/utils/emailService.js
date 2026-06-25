@@ -89,13 +89,24 @@ const sendNewsletterWelcome = (email) =>
 /**
  * Admin inbox notification when a franchise enquiry is submitted.
  * Called by franchiseController.submitFranchiseEnquiry().
- * @param {{ id, name, email, phone, city, country, investment_budget, business_background, motivation }} enquiry
  */
 const sendFranchiseNotification = (enquiry) =>
   sendEmail({
     to:      getAdminEmail(),
     subject: `New Franchise Enquiry — ${enquiry.name}`,
     html:    T.franchiseNotification(enquiry),
+  });
+
+/**
+ * Confirmation email to the user who submitted a franchise enquiry.
+ * Called by franchiseController.submitFranchiseEnquiry().
+ * @param {{ name: string, email: string }} opts
+ */
+const sendFranchiseConfirmation = ({ name, email }) =>
+  sendEmail({
+    to:      email,
+    subject: 'We received your franchise enquiry — iTrainKids',
+    html:    T.franchiseConfirmation({ name }),
   });
 
 // ── Future features — ready to use when the features are built ─────────────────
@@ -146,12 +157,26 @@ const sendEventRegistrationAdminNotification = (registration) =>
     html:    T.eventRegistrationAdminNotification(registration),
   });
 
+/**
+ * Direct reply to a contact form submitter.
+ * Called by admin contactsController.reply().
+ * @param {{ to: string, name: string, subject: string, message: string }} opts
+ */
+const sendContactReply = ({ to, name, subject, message }) =>
+  sendEmail({
+    to,
+    subject: subject || 'Re: Your Enquiry — iTrainKids',
+    html:    T.contactReply({ name, subject, message }),
+  });
+
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
   sendContactNotification,
+  sendContactReply,
   sendNewsletterWelcome,
   sendFranchiseNotification,
+  sendFranchiseConfirmation,
   sendEnrollmentConfirmation,
   sendEventRegistrationConfirmation,
   sendEventReminder,
