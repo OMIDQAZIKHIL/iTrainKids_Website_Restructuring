@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Save, Globe, Image as ImageIcon, Clock,
-  Tag, Search, X, Eye, Info, ChevronDown, Trash2, SendHorizontal,
+  Tag, Search, X, XCircle, Eye, Info, ChevronDown, Trash2, SendHorizontal,
 } from 'lucide-react';
 import { usePortalApi, usePortalRole } from '../../shared/context/PortalApiContext';
 import RichTextEditor   from '../components/cms/RichTextEditor';
@@ -42,17 +42,19 @@ export default function NewsEditorPage() {
   const isEdit   = Boolean(id);
   const listPath = isStaff ? '/staff/news' : '/admin/news';
 
-  const [form,          setForm]          = useState(EMPTY);
-  const [featuredImage, setFeaturedImage] = useState(null);
-  const [tagInput,      setTagInput]      = useState('');
-  const [loading,       setLoading]       = useState(isEdit);
-  const [saving,        setSaving]        = useState(false);
-  const [autoSaved,     setAutoSaved]     = useState(null);
-  const [error,         setError]         = useState('');
-  const [showMedia,     setShowMedia]     = useState(false);
-  const [seoOpen,       setSeoOpen]       = useState(false);
-  const [activeTab,     setActiveTab]     = useState('write');
-  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [form,            setForm]            = useState(EMPTY);
+  const [featuredImage,   setFeaturedImage]   = useState(null);
+  const [tagInput,        setTagInput]        = useState('');
+  const [loading,         setLoading]         = useState(isEdit);
+  const [saving,          setSaving]          = useState(false);
+  const [autoSaved,       setAutoSaved]       = useState(null);
+  const [error,           setError]           = useState('');
+  const [showMedia,       setShowMedia]       = useState(false);
+  const [seoOpen,         setSeoOpen]         = useState(false);
+  const [activeTab,       setActiveTab]       = useState('write');
+  const [deleteConfirm,   setDeleteConfirm]   = useState(false);
+  const [approvalStatus,  setApprovalStatus]  = useState('');
+  const [rejectionReason, setRejectionReason] = useState('');
   const autoSaveTimer   = useRef(null);
 
   useEffect(() => {
@@ -73,6 +75,8 @@ export default function NewsEditorPage() {
           scheduledAt:     p.scheduledAt     || '',
         });
         if (p.featuredImage) setFeaturedImage({ url: p.featuredImage });
+        setApprovalStatus(p.approval_status || '');
+        setRejectionReason(p.rejection_reason || '');
       })
       .catch(() => setError('Failed to load post.'))
       .finally(() => setLoading(false));
@@ -189,6 +193,36 @@ export default function NewsEditorPage() {
       </div>
 
       {error && <div className="cms-alert-error">{error}</div>}
+
+      {isStaff && approvalStatus === 'rejected' && (
+        <div style={{
+          padding: '14px 18px', borderRadius: 10,
+          background: '#fef2f2', border: '1.5px solid #fca5a5',
+          display: 'flex', gap: 12, alignItems: 'flex-start',
+        }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: 8, background: '#fee2e2',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          }}>
+            <XCircle size={20} style={{ color: '#dc2626' }} />
+          </div>
+          <div>
+            <p style={{ fontSize: 14, fontWeight: 800, color: '#991b1b', margin: '0 0 4px' }}>
+              This post was rejected by the Super Admin
+            </p>
+            {rejectionReason ? (
+              <p style={{ fontSize: 13, color: '#b91c1c', margin: 0, lineHeight: 1.5 }}>
+                <strong>Reason:</strong> {rejectionReason}
+              </p>
+            ) : (
+              <p style={{ fontSize: 13, color: '#b91c1c', margin: 0 }}>No reason was provided.</p>
+            )}
+            <p style={{ fontSize: 12, color: '#dc2626', margin: '6px 0 0', opacity: 0.8 }}>
+              Please make the necessary changes and re-submit for approval.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="cms-news-layout">
         {/* ── Main column ── */}

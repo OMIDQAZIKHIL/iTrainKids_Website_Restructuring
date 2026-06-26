@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Save, Globe, Image as ImageIcon,
-  Plus, X, ExternalLink, Star, Upload, Trash2,
+  Plus, X, XCircle, ExternalLink, Star, Upload, Trash2,
   Paperclip, FileText, Download, File, SendHorizontal,
 } from 'lucide-react';
 import { usePortalApi, usePortalRole } from '../../shared/context/PortalApiContext';
@@ -46,13 +46,15 @@ export default function EventFormPage() {
   const [form,             setForm]             = useState(EMPTY);
   const [banner,           setBanner]           = useState(null);
   const [gallery,          setGallery]          = useState([]);
-  const [attachments,      setAttachments]      = useState([]);      // saved in DB
-  const [pendingFiles,     setPendingFiles]     = useState([]);      // queued for new events
+  const [attachments,      setAttachments]      = useState([]);
+  const [pendingFiles,     setPendingFiles]     = useState([]);
   const [loading,          setLoading]          = useState(isEdit);
   const [saving,           setSaving]           = useState(false);
   const [attachUploading,  setAttachUploading]  = useState(false);
   const [error,            setError]            = useState('');
   const [success,          setSuccess]          = useState('');
+  const [rejectionReason,  setRejectionReason]  = useState('');
+  const [approvalStatus,   setApprovalStatus]   = useState('');
   const [showBanner,       setShowBanner]       = useState(false);
   const [showGallery,      setShowGallery]      = useState(false);
   const [bannerUpload,     setBannerUpload]     = useState(false);
@@ -81,6 +83,8 @@ export default function EventFormPage() {
         if (ev.banner_url || ev.banner) setBanner({ url: ev.banner_url || ev.banner });
         if (ev.gallery)     setGallery(ev.gallery);
         if (ev.attachments) setAttachments(ev.attachments);
+        setApprovalStatus(ev.approval_status || '');
+        setRejectionReason(ev.rejection_reason || '');
       })
       .catch(() => setError('Failed to load event.'))
       .finally(() => setLoading(false));
@@ -273,6 +277,36 @@ export default function EventFormPage() {
 
       {error   && <div className="cms-alert-error">{error}</div>}
       {success && <div className="cms-alert-success">{success}</div>}
+
+      {isStaff && approvalStatus === 'rejected' && (
+        <div style={{
+          padding: '14px 18px', borderRadius: 10,
+          background: '#fef2f2', border: '1.5px solid #fca5a5',
+          display: 'flex', gap: 12, alignItems: 'flex-start',
+        }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: 8, background: '#fee2e2',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          }}>
+            <XCircle size={20} style={{ color: '#dc2626' }} />
+          </div>
+          <div>
+            <p style={{ fontSize: 14, fontWeight: 800, color: '#991b1b', margin: '0 0 4px' }}>
+              This event was rejected by the Super Admin
+            </p>
+            {rejectionReason ? (
+              <p style={{ fontSize: 13, color: '#b91c1c', margin: 0, lineHeight: 1.5 }}>
+                <strong>Reason:</strong> {rejectionReason}
+              </p>
+            ) : (
+              <p style={{ fontSize: 13, color: '#b91c1c', margin: 0 }}>No reason was provided.</p>
+            )}
+            <p style={{ fontSize: 12, color: '#dc2626', margin: '6px 0 0', opacity: 0.8 }}>
+              Please make the necessary changes and re-submit for approval.
+            </p>
+          </div>
+        </div>
+      )}
 
       <form id="evForm" onSubmit={e => handleSubmit(e)} className="cms-editor-layout">
         {/* ── Left — main content ── */}

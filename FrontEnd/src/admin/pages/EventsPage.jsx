@@ -188,6 +188,18 @@ export default function EventsPage() {
                             {ev.featured && <span className="cms-featured-badge">⭐ Featured</span>}
                             <ApprovalBadge approvalStatus={approvalSt} />
                           </div>
+                          {isStaff && approvalSt === 'rejected' && ev.rejection_reason && (
+                            <div style={{
+                              marginTop: 6, padding: '6px 10px',
+                              background: '#fef2f2', border: '1px solid #fecaca',
+                              borderRadius: 6, fontSize: 12, color: '#b91c1c',
+                              display: 'flex', alignItems: 'flex-start', gap: 5,
+                              maxWidth: 340,
+                            }}>
+                              <span style={{ fontWeight: 700, flexShrink: 0 }}>Reason:</span>
+                              <span>{ev.rejection_reason}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>

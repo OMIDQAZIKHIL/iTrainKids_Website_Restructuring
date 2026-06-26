@@ -164,6 +164,18 @@ export default function NewsPage() {
                     )}
                   </div>
                   <Link to={`${basePath}/${post.id}/edit`} className="cms-post-title">{post.title}</Link>
+                  {isStaff && approvalSt === 'rejected' && (post.rejection_reason || post.approval_status === 'rejected') && (
+                    <div style={{
+                      marginTop: 6, marginBottom: 4,
+                      padding: '8px 12px',
+                      background: '#fef2f2', border: '1px solid #fca5a5',
+                      borderRadius: 8, fontSize: 12, color: '#b91c1c',
+                      display: 'flex', alignItems: 'flex-start', gap: 6,
+                    }}>
+                      <span style={{ fontWeight: 800, flexShrink: 0 }}>Rejected:</span>
+                      <span>{post.rejection_reason || 'No reason provided. Please edit and re-submit.'}</span>
+                    </div>
+                  )}
                   <p className="cms-post-excerpt">{post.excerpt}</p>
                   <div className="cms-post-meta-bottom">
                     {post.tags?.length > 0 && (
