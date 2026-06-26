@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Save, Globe, Image as ImageIcon, Clock,
-  Tag, Search, X, Eye, Info, ChevronDown, Trash2,
+  Tag, Search, X, Eye, Info, ChevronDown, Trash2, SendHorizontal,
 } from 'lucide-react';
-import adminApi from '../utils/adminApi';
+import { usePortalApi, usePortalRole } from '../../shared/context/PortalApiContext';
 import RichTextEditor   from '../components/cms/RichTextEditor';
 import MediaPickerModal from '../components/cms/MediaPickerModal';
 
@@ -34,9 +34,13 @@ function slugify(text) {
 }
 
 export default function NewsEditorPage() {
+  const api      = usePortalApi();
+  const role     = usePortalRole();
+  const isStaff  = role === 'admin';
   const { id }   = useParams();
   const navigate = useNavigate();
   const isEdit   = Boolean(id);
+  const listPath = isStaff ? '/staff/news' : '/admin/news';
 
   const [form,          setForm]          = useState(EMPTY);
   const [featuredImage, setFeaturedImage] = useState(null);
@@ -53,7 +57,7 @@ export default function NewsEditorPage() {
 
   useEffect(() => {
     if (!isEdit) return;
-    adminApi.get(`/news/${id}`)
+    api.get(`/news/${id}`)
       .then(res => {
         const p = res.data;
         setForm({
@@ -104,10 +108,20 @@ export default function NewsEditorPage() {
 
   const removeTag = (tag) => setForm(p => ({ ...p, tags: p.tags.filter(t => t !== tag) }));
 
+  const submitForApproval = async () => {
+    if (!isEdit) { setError('Save the post first before submitting for approval.'); return; }
+    setSaving(true); setError('');
+    try {
+      const res = await api.post(`/news/${id}/submit`);
+      setAutoSaved(res.message || 'Submitted for approval!');
+    } catch (e) { setError(e?.message || 'Failed to submit for approval.'); }
+    finally { setSaving(false); }
+  };
+
   const handleDelete = async () => {
     try {
-      await adminApi.delete(`/news/${id}`);
-      navigate('/admin/news', { replace: true });
+      await api.delete(`/news/${id}`);
+      navigate(listPath, { replace: true });
     } catch {
       setError('Failed to delete post.');
       setDeleteConfirm(false);
@@ -122,12 +136,12 @@ export default function NewsEditorPage() {
 
     try {
       if (isEdit) {
-        await adminApi.put(`/news/${id}`, payload);
+        await api.put(`/news/${id}`, payload);
         if (status) setForm(p => ({ ...p, status }));
         setAutoSaved(new Date().toLocaleTimeString());
       } else {
-        const res = await adminApi.post('/news', payload);
-        navigate(`/admin/news/${res.data.id}/edit`, { replace: true });
+        const res = await api.post('/news', payload);
+        navigate(`${listPath}/${res.data.id}/edit`, { replace: true });
       }
     } catch (err) {
       setError(err?.message || 'Failed to save post.');
@@ -142,12 +156,12 @@ export default function NewsEditorPage() {
     <div className="cms-news-editor">
       {/* Top bar */}
       <div className="cms-editor-topbar">
-        <Link to="/admin/news" className="cms-back-btn">
+        <Link to={listPath} className="cms-back-btn">
           <ArrowLeft size={16} /> Posts
         </Link>
         <div className="cms-editor-topbar-center">
           <h2 className="cms-editor-title">{isEdit ? 'Edit Post' : 'New Post'}</h2>
-          {autoSaved && <span className="cms-autosave">Saved at {autoSaved}</span>}
+          {autoSaved && <span className="cms-autosave">{autoSaved}</span>}
         </div>
         <div className="cms-editor-actions">
           {isEdit && (
@@ -155,15 +169,22 @@ export default function NewsEditorPage() {
               <Trash2 size={14} /> Delete
             </button>
           )}
-          <button type="button" className="cms-save-draft-btn" onClick={() => save('draft')}    disabled={saving}>
-            <Save size={14} /> Save Draft
+          <button type="button" className="cms-save-draft-btn" onClick={() => save('draft')} disabled={saving}>
+            <Save size={14} /> {saving ? 'Saving…' : 'Save Draft'}
           </button>
-          <button type="button" className="cms-preview-btn"    onClick={() => setActiveTab('preview')} disabled={!form.content}>
+          <button type="button" className="cms-preview-btn" onClick={() => setActiveTab('preview')} disabled={!form.content}>
             <Eye size={14} /> Preview
           </button>
-          <button type="button" className="cms-publish-btn"    onClick={() => save('published')} disabled={saving}>
-            <Globe size={14} /> {saving ? 'Saving…' : 'Publish'}
-          </button>
+          {isStaff ? (
+            <button type="button" className="cms-publish-btn" style={{ background: '#d97706' }}
+              onClick={submitForApproval} disabled={saving || !isEdit}>
+              <SendHorizontal size={14} /> Submit for Approval
+            </button>
+          ) : (
+            <button type="button" className="cms-publish-btn" onClick={() => save('published')} disabled={saving}>
+              <Globe size={14} /> {saving ? 'Saving…' : 'Publish'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -279,13 +300,18 @@ export default function NewsEditorPage() {
           {/* Publish */}
           <div className="cms-card">
             <h3 className="cms-card-title">Publish</h3>
+            {isStaff && (
+              <p style={{ fontSize: 12, color: '#92400e', marginBottom: 8, padding: '6px 10px', background: '#fffbeb', borderRadius: 6, border: '1px solid #fde68a' }}>
+                Save as Draft, then use "Submit for Approval" to request publishing.
+              </p>
+            )}
             <div className="cms-field">
               <label className="cms-label">Status</label>
               <div className="cms-sel-wrap">
-                <select className="cms-sel" value={form.status} onChange={e => set('status', e.target.value)}>
+                <select className="cms-sel" value={form.status} onChange={e => set('status', e.target.value)} disabled={isStaff}>
                   <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                  <option value="scheduled">Scheduled</option>
+                  {!isStaff && <option value="published">Published</option>}
+                  {!isStaff && <option value="scheduled">Scheduled</option>}
                 </select>
               </div>
             </div>

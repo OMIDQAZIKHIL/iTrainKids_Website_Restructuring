@@ -4,7 +4,7 @@ import {
   Image, Film, FileText, File, FolderOpen, Eye, RefreshCw,
   ChevronDown,
 } from 'lucide-react';
-import adminApi from '../utils/adminApi';
+import { usePortalApi } from '../../shared/context/PortalApiContext';
 
 const TYPE_ICONS  = { image: Image, video: Film, pdf: FileText, document: File };
 const TYPE_COLORS = { image: '#0a55c5', video: '#ff0062', pdf: '#ea580c', document: '#01956a' };
@@ -84,6 +84,7 @@ function PreviewPanel({ file, onClose, onDelete }) {
 }
 
 export default function MediaLibraryPage() {
+  const api = usePortalApi();
   const [files,       setFiles]       = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [uploading,   setUploading]   = useState(false);
@@ -108,8 +109,8 @@ export default function MediaLibraryPage() {
       if (folderFilter !== 'all') params.folder = folderFilter;
       if (search) params.search = search;
       const [filesRes, foldersRes] = await Promise.all([
-        adminApi.get('/media', { params }),
-        adminApi.get('/media/folders'),
+        api.get('/media', { params }),
+        api.get('/media/folders'),
       ]);
       setFiles(filesRes.data || []);
       setFolders(foldersRes.data || []);
@@ -132,7 +133,7 @@ export default function MediaLibraryPage() {
         const fd = new FormData();
         fd.append('file', fileList[i]);
         fd.append('folder', folderFilter !== 'all' ? folderFilter : 'root');
-        await adminApi.post('/media', fd, {
+        await api.post('/media', fd, {
           onUploadProgress: (e) => {
             const fileProgress = Math.round((e.loaded / e.total) * 100);
             setUploadPct(Math.round(((i + fileProgress / 100) / fileList.length) * 100));
@@ -159,7 +160,7 @@ export default function MediaLibraryPage() {
   const confirmDelete = async () => {
     if (!deleteConfirm) return;
     try {
-      await adminApi.delete(`/media/${deleteConfirm.id}`);
+      await api.delete(`/media/${deleteConfirm.id}`);
       if (selected?.id === deleteConfirm.id) setSelected(null);
       await load();
     } catch {

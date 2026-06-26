@@ -1,8 +1,9 @@
 const router = require('express').Router();
 const auth   = require('../../middleware/adminAuth');
+const { requirePermission } = require('../../middleware/adminAuth');
 const ctrl   = require('../../controllers/admin/franchiseController');
 
-router.use(auth);
+router.use(auth, requirePermission('franchise'));
 
 router.get   ('/',           ctrl.list);
 router.get   ('/badge',      ctrl.badgeCount);   // before /:id

@@ -60,12 +60,14 @@ exports.getOne = async (req, res) => {
 exports.create = async (req, res) => {
   const { title, slug, content, excerpt, category, tags, seoTitle, metaDescription, status, scheduledAt } = req.body;
   if (!title) return res.status(400).json({ success:false, message:'Title is required' });
+  const isStaff   = req.admin?.role === 'admin';
+  const finalSt   = isStaff ? 'draft' : (status || 'draft');
   const id        = uuidv4();
   const finalSlug = await uniqueSlug(slug || slugify(title));
   const imgUrl    = req.file ? `/uploads/images/${req.file.filename}` : null;
   await db.execute(
-    `INSERT INTO blog_posts (id,slug,title,content,excerpt,category,featured_image_url,author_id,author_name,status,scheduled_at,published_at,views_count,meta_title,meta_description) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`,
-    [id, finalSlug, title, content||'', excerpt||'', category||'Uncategorized', imgUrl, req.admin?.id||null, req.admin?.name||'Admin', status||'draft', scheduledAt||null, status==='published'?new Date().toISOString():null, seoTitle||title, metaDescription||excerpt||'']
+    `INSERT INTO blog_posts (id,slug,title,content,excerpt,category,featured_image_url,author_id,author_name,status,approval_status,scheduled_at,published_at,views_count,meta_title,meta_description) VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?,0,?,?)`,
+    [id, finalSlug, title, content||'', excerpt||'', category||'Uncategorized', imgUrl, req.admin?.id||null, req.admin?.name||'Admin', finalSt, scheduledAt||null, finalSt==='published'?new Date().toISOString():null, seoTitle||title, metaDescription||excerpt||'']
   );
   for (const t of parseTags(tags)) {
     await db.execute(`INSERT IGNORE INTO blog_post_tags (post_id,tag) VALUES (?,?)`, [id, t]);
@@ -74,20 +76,58 @@ exports.create = async (req, res) => {
   res.status(201).json({ success:true, data:await rowToPost(newRows[0]) });
 };
 
+exports.submitForApproval = async (req, res) => {
+  const { createSubmission, notifySuperAdmins, logAudit } = require('../../utils/workflow');
+  try {
+    const [rows] = await db.execute(`SELECT * FROM blog_posts WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+    const post = rows[0];
+    if (!post) return res.status(404).json({ success:false, message:'Post not found' });
+    if (post.approval_status === 'approved')
+      return res.status(400).json({ success:false, message:'This post is already approved and published.' });
+    if (post.approval_status === 'pending')
+      return res.status(400).json({ success:false, message:'This post is already pending review.' });
+
+    await db.execute(
+      `UPDATE blog_posts SET approval_status='pending', submitted_by=?, submitted_at=NOW(), updated_at=NOW() WHERE id=?`,
+      [req.admin.id, post.id]
+    );
+    const submissionId = await createSubmission({
+      module: 'news', contentId: post.id,
+      contentTitle: post.title, submittedBy: req.admin.id,
+    });
+    await notifySuperAdmins({
+      type: 'submission_pending',
+      title: 'New Post Awaiting Approval',
+      message: `${req.admin.name} submitted "${post.title}" for review.`,
+      module: 'news', contentId: post.id, submissionId,
+    });
+    await logAudit({ userId: req.admin.id, action: 'content.submitted', entityType: 'news', entityId: post.id,
+      newValues: { approval_status: 'pending', title: post.title }, ipAddress: req.ip });
+
+    const [updated] = await db.execute(`SELECT * FROM blog_posts WHERE id=?`, [post.id]);
+    res.json({ success:true, data:await rowToPost(updated[0]), message:'Post submitted for approval.' });
+  } catch (e) {
+    console.error('submitForApproval news:', e.message);
+    res.status(500).json({ success:false, message:'Failed to submit for approval.' });
+  }
+};
+
 exports.update = async (req, res) => {
   const [postRows] = await db.execute(`SELECT * FROM blog_posts WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
   const post = postRows[0];
   if (!post) return res.status(404).json({ success:false, message:'Post not found' });
 
   const { title, slug, content, excerpt, category, tags, seoTitle, metaDescription, status, scheduledAt } = req.body;
+  const isStaff = req.admin?.role === 'admin';
+  const finalStatus = isStaff && status === 'published' ? 'draft' : status;
   const wasPublished = post.status === 'published';
-  const nowPublished = (status||post.status) === 'published';
+  const nowPublished = (finalStatus||post.status) === 'published';
   const imgUrl    = req.file ? `/uploads/images/${req.file.filename}` : post.featured_image_url;
   const finalSlug = slug ? await uniqueSlug(slug) : (title ? await uniqueSlug(slugify(title)) : post.slug);
 
   await db.execute(
     `UPDATE blog_posts SET title=?,slug=?,content=?,excerpt=?,category=?,featured_image_url=?,status=?,scheduled_at=?,published_at=?,meta_title=?,meta_description=?,updated_at=NOW() WHERE id=?`,
-    [title??post.title, finalSlug, content??post.content, excerpt??post.excerpt, category??post.category, imgUrl, status??post.status, scheduledAt??post.scheduled_at, (!wasPublished&&nowPublished)?new Date().toISOString():post.published_at, seoTitle??post.meta_title, metaDescription??post.meta_description, post.id]
+    [title??post.title, finalSlug, content??post.content, excerpt??post.excerpt, category??post.category, imgUrl, finalStatus??post.status, scheduledAt??post.scheduled_at, (!wasPublished&&nowPublished)?new Date().toISOString():post.published_at, seoTitle??post.meta_title, metaDescription??post.meta_description, post.id]
   );
   if (tags !== undefined) {
     await db.execute(`DELETE FROM blog_post_tags WHERE post_id=?`, [post.id]);

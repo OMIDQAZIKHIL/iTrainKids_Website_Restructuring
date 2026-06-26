@@ -5,7 +5,7 @@ import {
   Mail, CheckCircle, AlertCircle, ThumbsDown, PauseCircle,
   FileText, Download,
 } from 'lucide-react';
-import adminApi from '../utils/adminApi';
+import { usePortalApi } from '../../shared/context/PortalApiContext';
 
 const BACKEND_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000/api')
   .replace(/\/api\/?$/, '');
@@ -67,6 +67,7 @@ function MiniStat({ icon: Icon, label, value, color }) {
 
 /* ════════════════════════════════════════════════════════════════ */
 export default function CareersPage() {
+  const api = usePortalApi();
   /* List state */
   const [applications, setApplications] = useState([]);
   const [loading,      setLoading]      = useState(true);
@@ -103,7 +104,7 @@ export default function CareersPage() {
       if (dateFrom)         params.dateFrom = dateFrom;
       if (dateTo)           params.dateTo   = dateTo;
 
-      const res = await adminApi.get('/careers', { params });
+      const res = await api.get('/careers', { params });
       setApplications(res.data || []);
       setTotal(res.total || 0);
       setPages(res.pages || 1);
@@ -124,7 +125,7 @@ export default function CareersPage() {
     setNoteText(item.internal_notes || '');
     setNoteSaved(false);
     try {
-      const res = await adminApi.get(`/careers/${item.id}`);
+      const res = await api.get(`/careers/${item.id}`);
       setSelected(res.data);
       setNoteText(res.data.internal_notes || '');
       if (item.status !== res.data.status) {
@@ -137,7 +138,7 @@ export default function CareersPage() {
   const changeStatus = async (id, newStatus) => {
     setActionLoading(p => ({ ...p, [id]: true }));
     try {
-      const res = await adminApi.patch(`/careers/${id}/status`, { status: newStatus });
+      const res = await api.patch(`/careers/${id}/status`, { status: newStatus });
       const updated = res.data;
       setApplications(prev => prev.map(a => a.id === id ? { ...a, status: updated.status } : a));
       if (selected?.id === id) setSelected(updated);
@@ -153,7 +154,7 @@ export default function CareersPage() {
     if (!selected) return;
     setSavingNote(true);
     try {
-      const res = await adminApi.put(`/careers/${selected.id}/notes`, { notes: noteText });
+      const res = await api.put(`/careers/${selected.id}/notes`, { notes: noteText });
       setSelected(res.data);
       setApplications(prev => prev.map(a => a.id === selected.id
         ? { ...a, internal_notes: res.data.internal_notes } : a));
@@ -170,7 +171,7 @@ export default function CareersPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await adminApi.delete(`/careers/${deleteTarget.id}`);
+      await api.delete(`/careers/${deleteTarget.id}`);
       setApplications(prev => prev.filter(a => a.id !== deleteTarget.id));
       setTotal(t => Math.max(0, t - 1));
       if (selected?.id === deleteTarget.id) setSelected(null);

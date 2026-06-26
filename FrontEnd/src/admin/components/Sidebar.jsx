@@ -3,15 +3,16 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, GraduationCap, BookOpen, Calendar, Mail,
   Building2, Newspaper, MapPin, Settings, LogOut,
-  ChevronLeft, ChevronRight, Image, Briefcase,
+  ChevronLeft, ChevronRight, Image, Briefcase, ShieldCheck, ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { hasPermission } from '../hooks/usePermission';
 
 const GROUPS = [
   {
     label: 'Overview',
     items: [
-      { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+      { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard', perm: 'dashboard' },
     ],
   },
   {
@@ -19,40 +20,50 @@ const GROUPS = [
     items: [
       { to: '/admin/enrollments', icon: GraduationCap, label: 'Enrollments', soon: true },
       { to: '/admin/courses',     icon: BookOpen,       label: 'Courses',     soon: true },
-      { to: '/admin/events',      icon: Calendar,       label: 'Events'      },
-      { to: '/admin/contacts',    icon: Mail,           label: 'Contacts'                },
+      { to: '/admin/events',      icon: Calendar,       label: 'Events',      perm: 'events'    },
+      { to: '/admin/contacts',    icon: Mail,           label: 'Contacts',    perm: 'contacts'  },
     ],
   },
   {
     label: 'Content',
     items: [
-      { to: '/admin/news',  icon: Newspaper, label: 'News & Blog'    },
-      { to: '/admin/media', icon: Image,     label: 'Media Library' },
+      { to: '/admin/news',  icon: Newspaper, label: 'News & Blog',   perm: 'news'  },
+      { to: '/admin/media', icon: Image,     label: 'Media Library', perm: 'media' },
     ],
   },
   {
     label: 'Business',
     items: [
-      { to: '/admin/franchise', icon: Building2, label: 'Franchise'             },
-      { to: '/admin/careers',   icon: Briefcase, label: 'Careers'               },
+      { to: '/admin/franchise', icon: Building2, label: 'Franchise', perm: 'franchise' },
+      { to: '/admin/careers',   icon: Briefcase, label: 'Careers',   perm: 'careers'  },
       { to: '/admin/locations', icon: MapPin,    label: 'Locations', soon: true },
     ],
   },
   {
     label: 'System',
     items: [
-      { to: '/admin/settings', icon: Settings, label: 'Settings', soon: true },
+      { to: '/admin/admin-users',        icon: ShieldCheck,    label: 'Admin Users',      superOnly: true },
+      { to: '/admin/content-approvals',  icon: ClipboardCheck, label: 'Content Approvals', superOnly: true, badge: 'approvals' },
+      { to: '/admin/settings',           icon: Settings,       label: 'Settings',         soon: true },
     ],
   },
 ];
 
 export default function Sidebar({ collapsed, onToggle, badges = {} }) {
   const { admin, logout } = useAuth();
-  const navigate = useNavigate();
+  const navigate     = useNavigate();
+  const isSuperAdmin = admin?.role === 'super_admin';
 
   const handleLogout = async () => {
     await logout();
     navigate('/admin/login');
+  };
+
+  const isVisible = (item) => {
+    if (item.soon) return true;
+    if (item.superOnly) return isSuperAdmin;
+    if (!item.perm) return true;
+    return hasPermission(admin, item.perm);
   };
 
   return (
@@ -78,40 +89,44 @@ export default function Sidebar({ collapsed, onToggle, badges = {} }) {
 
       {/* Navigation */}
       <nav className="sb-nav">
-        {GROUPS.map(group => (
-          <div key={group.label} className="sb-group">
-            {!collapsed && <p className="sb-group-label">{group.label}</p>}
-            {group.items.map(({ to, icon: Icon, label, soon }) => {
-              const routeKey   = to.replace('/admin/', '');
-              const badgeCount = badges[routeKey] || 0;
-              return (
-                <NavLink
-                  key={to}
-                  to={soon ? '#' : to}
-                  onClick={e => soon && e.preventDefault()}
-                  className={({ isActive }) =>
-                    `sb-link${isActive && !soon ? ' active' : ''}${soon ? ' soon' : ''}`
-                  }
-                  title={collapsed ? label : undefined}
-                >
-                  <Icon className="sb-icon" />
-                  {!collapsed && (
-                    <>
-                      <span className="sb-label">{label}</span>
-                      {soon && <span className="sb-badge">Soon</span>}
-                      {!soon && badgeCount > 0 && (
-                        <span className="sb-notif-badge">{badgeCount}</span>
-                      )}
-                    </>
-                  )}
-                  {collapsed && !soon && badgeCount > 0 && (
-                    <span className="sb-notif-dot" />
-                  )}
-                </NavLink>
-              );
-            })}
-          </div>
-        ))}
+        {GROUPS.map(group => {
+          const visibleItems = group.items.filter(isVisible);
+          if (visibleItems.length === 0) return null;
+          return (
+            <div key={group.label} className="sb-group">
+              {!collapsed && <p className="sb-group-label">{group.label}</p>}
+              {visibleItems.map(({ to, icon: Icon, label, soon, superOnly, badge: badgeKey }) => {
+                const routeKey   = badgeKey || to.replace('/admin/', '');
+                const badgeCount = badges[routeKey] || 0;
+                return (
+                  <NavLink
+                    key={to}
+                    to={soon ? '#' : to}
+                    onClick={e => soon && e.preventDefault()}
+                    className={({ isActive }) =>
+                      `sb-link${isActive && !soon ? ' active' : ''}${soon ? ' soon' : ''}`
+                    }
+                    title={collapsed ? label : undefined}
+                  >
+                    <Icon className="sb-icon" />
+                    {!collapsed && (
+                      <>
+                        <span className="sb-label">{label}</span>
+                        {soon && <span className="sb-badge">Soon</span>}
+                        {!soon && badgeCount > 0 && (
+                          <span className="sb-notif-badge">{badgeCount}</span>
+                        )}
+                      </>
+                    )}
+                    {collapsed && !soon && badgeCount > 0 && (
+                      <span className="sb-notif-dot" />
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          );
+        })}
       </nav>
 
       {/* Footer */}

@@ -5,7 +5,7 @@ import {
   Clock, CheckCircle, AlertCircle, Ban, MessageSquare,
   StickyNote, User, Calendar, Globe,
 } from 'lucide-react';
-import adminApi from '../utils/adminApi';
+import { usePortalApi } from '../../shared/context/PortalApiContext';
 
 /* ── Status config ───────────────────────────────────────────── */
 const STATUS_META = {
@@ -61,6 +61,7 @@ function MiniStat({ icon: Icon, label, value, color }) {
 
 /* ═══════════════════════════════════════════════════════════════ */
 export default function ContactsPage() {
+  const api = usePortalApi();
   /* ── List state ──────────────────────────────────────────── */
   const [contacts,  setContacts]  = useState([]);
   const [loading,   setLoading]   = useState(true);
@@ -106,7 +107,7 @@ export default function ContactsPage() {
       if (dateFrom)         params.dateFrom = dateFrom;
       if (dateTo)           params.dateTo   = dateTo;
 
-      const res = await adminApi.get('/contacts', { params });
+      const res = await api.get('/contacts', { params });
       setContacts(res.data || []);
       setTotal(res.total || 0);
       setPages(res.pages || 1);
@@ -140,7 +141,7 @@ export default function ContactsPage() {
 
     // Fetch full record — auto-marks 'new' → 'read' server-side
     try {
-      const res = await adminApi.get(`/contacts/${contact.id}`);
+      const res = await api.get(`/contacts/${contact.id}`);
       setSelected(res.data);
       setNoteText(res.data.internal_notes || '');
       if (contact.status !== res.data.status) {
@@ -158,7 +159,7 @@ export default function ContactsPage() {
   const changeStatus = async (contactId, newStatus) => {
     setActionLoading(p => ({ ...p, [contactId]: true }));
     try {
-      const res = await adminApi.patch(`/contacts/${contactId}/status`, { status: newStatus });
+      const res = await api.patch(`/contacts/${contactId}/status`, { status: newStatus });
       const updated = res.data;
       setContacts(prev => prev.map(c => c.id === contactId ? { ...c, status: updated.status } : c));
       if (selected?.id === contactId) setSelected(updated);
@@ -174,7 +175,7 @@ export default function ContactsPage() {
     if (!replyText.trim() || !selected) return;
     setReplying(true);
     try {
-      const res = await adminApi.post(`/contacts/${selected.id}/reply`, {
+      const res = await api.post(`/contacts/${selected.id}/reply`, {
         replyMessage: replyText,
         subject:      replySubject,
       });
@@ -197,7 +198,7 @@ export default function ContactsPage() {
     if (!selected) return;
     setSavingNote(true);
     try {
-      const res = await adminApi.put(`/contacts/${selected.id}/notes`, { notes: noteText });
+      const res = await api.put(`/contacts/${selected.id}/notes`, { notes: noteText });
       setSelected(res.data);
       setContacts(prev => prev.map(c => c.id === selected.id
         ? { ...c, internal_notes: res.data.internal_notes } : c));
@@ -214,7 +215,7 @@ export default function ContactsPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await adminApi.delete(`/contacts/${deleteTarget.id}`);
+      await api.delete(`/contacts/${deleteTarget.id}`);
       setContacts(prev => prev.filter(c => c.id !== deleteTarget.id));
       setTotal(t => Math.max(0, t - 1));
       if (selected?.id === deleteTarget.id) setSelected(null);

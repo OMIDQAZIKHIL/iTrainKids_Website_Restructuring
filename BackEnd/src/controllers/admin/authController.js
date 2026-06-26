@@ -9,10 +9,12 @@ const { loginAttempts } = require('../../admin/store');
 
 const MAX_ATTEMPTS   = 5;
 const LOCKOUT_MS     = 15 * 60 * 1000;
+const COOKIE_NAME    = 'adminRefresh';
 const REFRESH_COOKIE = {
   httpOnly: true,
   secure:   process.env.NODE_ENV === 'production',
   sameSite: 'strict',
+  path:     '/',
   maxAge:   7 * 24 * 60 * 60 * 1000,
 };
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]).{8,}$/;
@@ -44,6 +46,59 @@ const getUser = async (id) => {
   return rows[0];
 };
 
+/* ── POST /api/admin/auth/register ─────────────────────────── */
+const register = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(422).json({ success: false, errors: errors.array() });
+
+  const { firstName, lastName, email, phone, password } = req.body;
+  const lc = email.toLowerCase().trim();
+
+  try {
+    // Check email uniqueness
+    const [[existing]] = await db.execute(
+      `SELECT id FROM users WHERE email = ? AND deleted_at IS NULL`, [lc]
+    );
+    if (existing) {
+      return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+    }
+
+    if (!PASSWORD_REGEX.test(password)) {
+      return res.status(422).json({ success: false, message: 'Password must be 8+ characters with uppercase, lowercase, number and special character.' });
+    }
+
+    const id   = uuidv4();
+    const hash = await bcrypt.hash(password, 12);
+
+    // Create user with 'active' status (controlled by approval_status separately)
+    await db.execute(
+      `INSERT INTO users (id, email, password_hash, first_name, last_name, phone, status)
+       VALUES (?,?,?,?,?,?,?)`,
+      [id, lc, hash, firstName.trim(), lastName.trim(), phone?.trim() || null, 'active']
+    );
+
+    // Assign admin role
+    const [[adminRole]] = await db.execute(`SELECT id FROM roles WHERE name = 'admin'`);
+    if (adminRole) {
+      await db.execute(`INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?,?)`, [id, adminRole.id]);
+    }
+
+    // Create admin_accounts record — pending approval
+    await db.execute(
+      `INSERT INTO admin_accounts (id, user_id, approval_status, created_by) VALUES (?,?,?,?)`,
+      [uuidv4(), id, 'pending', null]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'Your account has been created successfully and is awaiting approval from the Super Admin. You will be able to log in once your account has been approved.',
+    });
+  } catch (e) {
+    console.error('admin register:', e.message);
+    res.status(500).json({ success: false, message: 'Registration failed. Please try again.' });
+  }
+};
+
 /* ── POST /api/admin/auth/login ─────────────────────────────── */
 const login = async (req, res) => {
   const errors = validationResult(req);
@@ -57,17 +112,30 @@ const login = async (req, res) => {
     return res.status(429).json({ success: false, message: `Account locked. Try again in ${lock.remaining} minute(s).` });
 
   const [userRows] = await db.execute(
-    `SELECT u.*, r.name AS role FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id WHERE u.email=? AND u.status='active' AND u.deleted_at IS NULL`,
+    `SELECT u.*, r.name AS role, aa.approval_status
+     FROM users u
+     LEFT JOIN user_roles ur     ON ur.user_id = u.id
+     LEFT JOIN roles r           ON r.id = ur.role_id
+     LEFT JOIN admin_accounts aa ON aa.user_id = u.id
+     WHERE u.email = ? AND u.deleted_at IS NULL`,
     [lc]
   );
-  const user       = userRows[0];
-  const dummyHash  = '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj/oFKVqZbS';
-  const valid      = await bcrypt.compare(password, user?.password_hash || dummyHash);
+  const user      = userRows[0];
+  const dummyHash = '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj/oFKVqZbS';
+  const valid     = await bcrypt.compare(password, user?.password_hash || dummyHash);
 
   if (!user || !valid) {
     recordFail(lc);
     const remaining = Math.max(0, MAX_ATTEMPTS - (loginAttempts.get(lc)?.count || 0));
     return res.status(401).json({ success: false, message: 'Invalid email or password.', attemptsRemaining: remaining });
+  }
+
+  // This portal is for Super Admins only
+  if (user.role !== 'super_admin') {
+    return res.status(403).json({ success: false, message: 'This portal is for Super Admin accounts only. Please use the staff portal to log in.' });
+  }
+  if (user.status !== 'active') {
+    return res.status(403).json({ success: false, message: 'Your Super Admin account is inactive. Contact system support.' });
   }
 
   loginAttempts.delete(lc);
@@ -85,7 +153,7 @@ const login = async (req, res) => {
   );
 
   const cookieOpts = rememberMe ? REFRESH_COOKIE : { ...REFRESH_COOKIE, maxAge: undefined };
-  res.cookie('adminRefresh', refreshToken, cookieOpts);
+  res.cookie(COOKIE_NAME, refreshToken, cookieOpts);
 
   res.json({
     success: true,
@@ -98,7 +166,7 @@ const login = async (req, res) => {
 
 /* ── POST /api/admin/auth/refresh ───────────────────────────── */
 const refresh = async (req, res) => {
-  const token = req.cookies.adminRefresh;
+  const token = req.cookies[COOKIE_NAME];
   if (!token) return res.status(401).json({ success: false, message: 'Session expired. Please log in again.' });
 
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
@@ -117,18 +185,18 @@ const refresh = async (req, res) => {
     res.json({ success: true, data: { accessToken } });
   } catch {
     await db.execute(`UPDATE refresh_tokens SET revoked_at=NOW() WHERE token_hash=?`, [tokenHash]);
-    res.clearCookie('adminRefresh');
+    res.clearCookie(COOKIE_NAME);
     res.status(401).json({ success: false, message: 'Session expired. Please log in again.' });
   }
 };
 
 /* ── POST /api/admin/auth/logout ────────────────────────────── */
 const logout = async (req, res) => {
-  const token = req.cookies.adminRefresh;
+  const token = req.cookies[COOKIE_NAME];
   if (token) {
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     await db.execute(`UPDATE refresh_tokens SET revoked_at=NOW() WHERE token_hash=?`, [tokenHash]);
-    res.clearCookie('adminRefresh');
+    res.clearCookie(COOKIE_NAME);
   }
   res.json({ success: true, message: 'Logged out.' });
 };

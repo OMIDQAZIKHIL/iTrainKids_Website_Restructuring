@@ -24,6 +24,17 @@ const adminMediaRoutes    = require('./routes/admin/media');
 const adminContactsRoutes  = require('./routes/admin/contacts');
 const adminFranchiseRoutes = require('./routes/admin/franchise');
 const adminCareersRoutes   = require('./routes/admin/careers');
+const adminUsersRoutes  = require('./routes/admin/adminUsers');
+const adminApprovalsRoutes = require('./routes/admin/approvals');
+const staffAuthRoutes   = require('./routes/staff/auth');
+const staffApprovalsRoutes = require('./routes/staff/approvals');
+const staffDashRoutes   = require('./routes/staff/dashboard');
+const staffContactRoutes = require('./routes/staff/contacts');
+const staffFranchRoutes  = require('./routes/staff/franchise');
+const staffCareerRoutes  = require('./routes/staff/careers');
+const staffEventRoutes   = require('./routes/staff/events');
+const staffNewsRoutes    = require('./routes/staff/news');
+const staffMediaRoutes   = require('./routes/staff/media');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -82,7 +93,20 @@ app.use('/api/admin/news',      adminNewsRoutes);
 app.use('/api/admin/media',     adminMediaRoutes);
 app.use('/api/admin/contacts',  adminContactsRoutes);
 app.use('/api/admin/franchise', adminFranchiseRoutes);
-app.use('/api/admin/careers',   adminCareersRoutes);
+app.use('/api/admin/careers',     adminCareersRoutes);
+app.use('/api/admin/admin-users',   adminUsersRoutes);
+app.use('/api/admin/approvals',     adminApprovalsRoutes);
+
+// ── Staff Admin Portal routes ──────────────────────────────────
+app.use('/api/staff/auth',      staffAuthRoutes);
+app.use('/api/staff/approvals', staffApprovalsRoutes);
+app.use('/api/staff/dashboard', staffDashRoutes);
+app.use('/api/staff/contacts',  staffContactRoutes);
+app.use('/api/staff/franchise', staffFranchRoutes);
+app.use('/api/staff/careers',   staffCareerRoutes);
+app.use('/api/staff/events',    staffEventRoutes);
+app.use('/api/staff/news',      staffNewsRoutes);
+app.use('/api/staff/media',     staffMediaRoutes);
 
 // ── Health check ───────────────────────────────────────────────
 app.get('/api/health', (_req, res) =>

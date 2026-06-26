@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Upload, Search, Image, Film, FileText, File, Check, FolderOpen } from 'lucide-react';
-import adminApi from '../../utils/adminApi';
+import { usePortalApi } from '../../../shared/context/PortalApiContext';
 
 const TYPE_ICONS = { image: Image, video: Film, pdf: FileText, document: File };
 const TYPE_LABELS = { image: 'Images', video: 'Videos', pdf: 'PDFs', document: 'Documents' };
@@ -12,6 +12,7 @@ function formatBytes(bytes) {
 }
 
 export default function MediaPickerModal({ open, onClose, onSelect, multiple = false, accept = 'all' }) {
+  const api = usePortalApi();
   const [files,       setFiles]       = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [uploading,   setUploading]   = useState(false);
@@ -27,7 +28,7 @@ export default function MediaPickerModal({ open, onClose, onSelect, multiple = f
       const params = { limit: 200 };
       if (typeFilter !== 'all') params.type = typeFilter;
       if (search) params.search = search;
-      const res = await adminApi.get('/media', { params });
+      const res = await api.get('/media', { params });
       setFiles(res.data || []);
     } catch {
       setError('Failed to load media.');
@@ -48,7 +49,7 @@ export default function MediaPickerModal({ open, onClose, onSelect, multiple = f
         const fd = new FormData();
         fd.append('file', file);
         fd.append('folder', 'root');
-        await adminApi.post('/media', fd);
+        await api.post('/media', fd);
       }
       await load();
     } catch (err) {

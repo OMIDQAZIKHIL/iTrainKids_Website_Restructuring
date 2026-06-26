@@ -1,9 +1,10 @@
 const router  = require('express').Router();
 const auth    = require('../../middleware/adminAuth');
+const { requirePermission } = require('../../middleware/adminAuth');
 const { upload } = require('../../middleware/upload');
 const ctrl    = require('../../controllers/admin/eventsController');
 
-router.use(auth);
+router.use(auth, requirePermission('events'));
 
 router.get   ('/',                     ctrl.list);
 router.get   ('/:id',                  ctrl.getOne);

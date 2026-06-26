@@ -7,7 +7,7 @@ import {
   GraduationCap, Users, Mail, Building2, BookOpen,
   Calendar, TrendingUp, TrendingDown,
 } from 'lucide-react';
-import adminApi from '../utils/adminApi';
+import { usePortalApi } from '../../shared/context/PortalApiContext';
 
 /* ── Brand palette ─────────────────────────────── */
 const C = {
@@ -63,13 +63,14 @@ const ACT_ICONS = { enrollment: '🎓', contact: '✉️', franchise: '🏢', ne
 
 /* ═══════════════════════════════════════════════ */
 export default function DashboardPage() {
+  const api = usePortalApi();
   const [data,    setData]    = useState(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState('');
   const [range,   setRange]   = useState(14);
 
   useEffect(() => {
-    adminApi.get('/dashboard/stats')
+    api.get('/dashboard/stats')
       .then(res => setData(res.data))
       .catch(() => setError('Failed to load dashboard data. Make sure the backend is running.'))
       .finally(() => setLoading(false));

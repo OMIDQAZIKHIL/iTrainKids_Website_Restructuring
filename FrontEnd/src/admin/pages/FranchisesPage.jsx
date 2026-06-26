@@ -5,7 +5,7 @@ import {
   MapPin, DollarSign, Phone, Mail, CheckCircle, Clock,
   AlertCircle, ThumbsUp, ThumbsDown, PauseCircle, Send,
 } from 'lucide-react';
-import adminApi from '../utils/adminApi';
+import { usePortalApi } from '../../shared/context/PortalApiContext';
 
 /* ── Status config ─────────────────────────────────────────── */
 const STATUS_META = {
@@ -63,6 +63,7 @@ const STATUS_TABS = [
 
 /* ════════════════════════════════════════════════════════════════ */
 export default function FranchisesPage() {
+  const api = usePortalApi();
   /* List state */
   const [enquiries, setEnquiries] = useState([]);
   const [loading,   setLoading]   = useState(true);
@@ -99,7 +100,7 @@ export default function FranchisesPage() {
       if (dateFrom)         params.dateFrom = dateFrom;
       if (dateTo)           params.dateTo   = dateTo;
 
-      const res = await adminApi.get('/franchise', { params });
+      const res = await api.get('/franchise', { params });
       setEnquiries(res.data || []);
       setTotal(res.total || 0);
       setPages(res.pages || 1);
@@ -120,7 +121,7 @@ export default function FranchisesPage() {
     setNoteText(item.internal_notes || '');
     setNoteSaved(false);
     try {
-      const res = await adminApi.get(`/franchise/${item.id}`);
+      const res = await api.get(`/franchise/${item.id}`);
       setSelected(res.data);
       setNoteText(res.data.internal_notes || '');
       if (item.status !== res.data.status) {
@@ -133,7 +134,7 @@ export default function FranchisesPage() {
   const changeStatus = async (id, newStatus) => {
     setActionLoading(p => ({ ...p, [id]: true }));
     try {
-      const res = await adminApi.patch(`/franchise/${id}/status`, { status: newStatus });
+      const res = await api.patch(`/franchise/${id}/status`, { status: newStatus });
       const updated = res.data;
       setEnquiries(prev => prev.map(e => e.id === id ? { ...e, status: updated.status } : e));
       if (selected?.id === id) setSelected(updated);
@@ -149,7 +150,7 @@ export default function FranchisesPage() {
     if (!selected) return;
     setSavingNote(true);
     try {
-      const res = await adminApi.put(`/franchise/${selected.id}/notes`, { notes: noteText });
+      const res = await api.put(`/franchise/${selected.id}/notes`, { notes: noteText });
       setSelected(res.data);
       setEnquiries(prev => prev.map(e => e.id === selected.id
         ? { ...e, internal_notes: res.data.internal_notes } : e));
@@ -166,7 +167,7 @@ export default function FranchisesPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await adminApi.delete(`/franchise/${deleteTarget.id}`);
+      await api.delete(`/franchise/${deleteTarget.id}`);
       setEnquiries(prev => prev.filter(e => e.id !== deleteTarget.id));
       setTotal(t => Math.max(0, t - 1));
       if (selected?.id === deleteTarget.id) setSelected(null);

@@ -153,6 +153,7 @@ export default function LoginPage() {
           <p className="auth-divider" style={{ marginTop: 24, fontSize: 12, color: 'var(--text-3)' }}>
             🔒 Protected by JWT · Rate limiting · Brute-force detection
           </p>
+
         </div>
       </div>
     </div>

@@ -350,6 +350,90 @@ async function init() {
       FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
+  // ── M09b: Admin RBAC ──────────────────────────────────────────
+  await q(`
+    CREATE TABLE IF NOT EXISTS admin_accounts (
+      id               CHAR(36)     NOT NULL PRIMARY KEY,
+      user_id          CHAR(36)     NOT NULL UNIQUE,
+      approval_status  ENUM('pending','approved','rejected','suspended','deactivated') DEFAULT 'pending',
+      created_by       CHAR(36),
+      approved_by      CHAR(36),
+      approved_at      DATETIME,
+      rejection_reason TEXT,
+      notes            TEXT,
+      created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id)     REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (created_by)  REFERENCES users(id) ON DELETE SET NULL,
+      FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL,
+      INDEX idx_status (approval_status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  await q(`
+    CREATE TABLE IF NOT EXISTS admin_permissions (
+      user_id    CHAR(36)     NOT NULL,
+      permission VARCHAR(100) NOT NULL,
+      granted_at DATETIME     DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id, permission),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  // ── M09c: Content Approval Workflow ────────────────────────────
+  // Patch existing content tables with approval workflow columns
+  await Promise.all([
+    db.query(`ALTER TABLE events ADD COLUMN approval_status ENUM('draft','pending','approved','rejected') DEFAULT 'draft' AFTER status`).catch(()=>{}),
+    db.query(`ALTER TABLE events ADD COLUMN submitted_by CHAR(36) AFTER approval_status`).catch(()=>{}),
+    db.query(`ALTER TABLE events ADD COLUMN reviewed_by CHAR(36) AFTER submitted_by`).catch(()=>{}),
+    db.query(`ALTER TABLE events ADD COLUMN submitted_at DATETIME AFTER reviewed_by`).catch(()=>{}),
+    db.query(`ALTER TABLE events ADD COLUMN approved_at DATETIME AFTER submitted_at`).catch(()=>{}),
+    db.query(`ALTER TABLE events ADD COLUMN rejection_reason TEXT AFTER approved_at`).catch(()=>{}),
+    db.query(`ALTER TABLE blog_posts ADD COLUMN approval_status ENUM('draft','pending','approved','rejected') DEFAULT 'draft' AFTER status`).catch(()=>{}),
+    db.query(`ALTER TABLE blog_posts ADD COLUMN submitted_by CHAR(36) AFTER approval_status`).catch(()=>{}),
+    db.query(`ALTER TABLE blog_posts ADD COLUMN reviewed_by CHAR(36) AFTER submitted_by`).catch(()=>{}),
+    db.query(`ALTER TABLE blog_posts ADD COLUMN submitted_at DATETIME AFTER reviewed_by`).catch(()=>{}),
+    db.query(`ALTER TABLE blog_posts ADD COLUMN approved_at DATETIME AFTER submitted_at`).catch(()=>{}),
+    db.query(`ALTER TABLE blog_posts ADD COLUMN rejection_reason TEXT AFTER approved_at`).catch(()=>{}),
+  ]);
+
+  await q(`
+    CREATE TABLE IF NOT EXISTS content_submissions (
+      id               CHAR(36)     NOT NULL PRIMARY KEY,
+      module           VARCHAR(50)  NOT NULL COMMENT 'events|news',
+      content_id       CHAR(36)     NOT NULL,
+      content_title    VARCHAR(255) NOT NULL,
+      submitted_by     CHAR(36)     NOT NULL,
+      reviewed_by      CHAR(36),
+      status           ENUM('pending','approved','rejected','changes_requested') DEFAULT 'pending',
+      rejection_reason TEXT,
+      notes            TEXT,
+      submitted_at     DATETIME     DEFAULT CURRENT_TIMESTAMP,
+      reviewed_at      DATETIME,
+      created_at       DATETIME     DEFAULT CURRENT_TIMESTAMP,
+      updated_at       DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      FOREIGN KEY (submitted_by) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (reviewed_by)  REFERENCES users(id) ON DELETE SET NULL,
+      INDEX idx_status    (status, submitted_at),
+      INDEX idx_module    (module, status),
+      INDEX idx_submitter (submitted_by),
+      UNIQUE KEY uq_content (module, content_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  await q(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id             CHAR(36)     NOT NULL PRIMARY KEY,
+      user_id        CHAR(36)     NOT NULL,
+      type           VARCHAR(50)  NOT NULL,
+      title          VARCHAR(255) NOT NULL,
+      message        TEXT,
+      module         VARCHAR(50),
+      content_id     CHAR(36),
+      submission_id  CHAR(36),
+      is_read        TINYINT(1)   DEFAULT 0,
+      created_at     DATETIME     DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      INDEX idx_user_read (user_id, is_read, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
   // ── M10: Analytics & Audit ─────────────────────────────────────
   await q(`
     CREATE TABLE IF NOT EXISTS page_views (
@@ -408,23 +492,31 @@ async function init() {
     ]]
   );
 
-  // ── Seed: Admin user ───────────────────────────────────────────
-  const [[adminRows]] = await db.execute(`SELECT id FROM users WHERE email = ?`, ['admin@itrainkids.com']);
-  if (!adminRows) {
-    const adminId  = uuidv4();
-    const hash     = await bcrypt.hash('iTrainAdmin@2025!', 12);
+  // ── Seed: Super Admin user ────────────────────────────────────
+  // Reads from env vars so credentials can be set per environment.
+  // Falls back to safe defaults for local dev.
+  const SA_EMAIL    = process.env.SUPER_ADMIN_EMAIL    || 'superadmin@itrainkids.com';
+  const SA_PASSWORD = process.env.SUPER_ADMIN_PASSWORD || 'iTrainSuperAdmin@2025!';
+
+  const [[saExists]] = await db.execute(
+    `SELECT u.id FROM users u
+     JOIN user_roles ur ON ur.user_id = u.id
+     JOIN roles r       ON r.id = ur.role_id
+     WHERE r.name = 'super_admin' AND u.deleted_at IS NULL LIMIT 1`
+  );
+  if (!saExists) {
+    const saId = uuidv4();
+    const hash = await bcrypt.hash(SA_PASSWORD, 12);
     await db.execute(
       `INSERT INTO users (id, email, password_hash, first_name, last_name, status) VALUES (?,?,?,?,?,?)`,
-      [adminId, 'admin@itrainkids.com', hash, 'Super', 'Admin', 'active']
+      [saId, SA_EMAIL, hash, 'Super', 'Admin', 'active']
     );
     const [[superRole]] = await db.execute(`SELECT id FROM roles WHERE name = 'super_admin'`);
     if (superRole) {
-      await db.execute(
-        `INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?,?)`,
-        [adminId, superRole.id]
-      );
+      await db.execute(`INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?,?)`, [saId, superRole.id]);
     }
-    console.log('✅ Seeded default admin: admin@itrainkids.com / iTrainAdmin@2025!');
+    console.log(`✅ Seeded Super Admin → ${SA_EMAIL} / ${SA_PASSWORD}`);
+    console.log(`   Login at: /super-admin/login`);
   }
 
   // ── Seed: Course categories ────────────────────────────────────

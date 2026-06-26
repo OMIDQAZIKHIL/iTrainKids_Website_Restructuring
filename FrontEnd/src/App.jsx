@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import AdminApp from './admin/AdminApp';
+import AdminApp  from './admin/AdminApp';
+import StaffApp  from './staff/StaffApp';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Courses from './components/Courses';
@@ -64,8 +65,10 @@ export default function App() {
         <Route path="/events" element={<EventsPage />} />
         <Route path="/careers" element={<CareersPage />} />
         <Route path="*" element={<HomePage />} />
-        {/* Admin Panel — all /admin/* routes */}
+        {/* Super Admin Portal — /admin/* */}
         <Route path="/admin/*" element={<AdminApp />} />
+        {/* Staff Admin Portal — /staff/* */}
+        <Route path="/staff/*" element={<StaffApp />} />
       </Routes>
     </BrowserRouter>
   );

@@ -70,11 +70,13 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password, rememberMe) => {
     const res = await adminApi.post('/auth/login', { email, password, rememberMe });
-    const { admin: adminData, accessToken } = res.data;
+    const { accessToken } = res.data;
     const storage = rememberMe ? localStorage : sessionStorage;
     storage.setItem('adminToken', accessToken);
-    setAdmin(adminData);
-    return adminData;
+    // Fetch full profile including permissions
+    const meRes = await adminApi.get('/auth/me');
+    setAdmin(meRes.data);
+    return meRes.data;
   };
 
   return (

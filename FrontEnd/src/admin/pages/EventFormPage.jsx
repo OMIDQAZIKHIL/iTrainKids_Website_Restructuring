@@ -3,9 +3,9 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Save, Globe, Image as ImageIcon,
   Plus, X, ExternalLink, Star, Upload, Trash2,
-  Paperclip, FileText, Download, File,
+  Paperclip, FileText, Download, File, SendHorizontal,
 } from 'lucide-react';
-import adminApi from '../utils/adminApi';
+import { usePortalApi, usePortalRole } from '../../shared/context/PortalApiContext';
 import RichTextEditor   from '../components/cms/RichTextEditor';
 import MediaPickerModal from '../components/cms/MediaPickerModal';
 
@@ -35,9 +35,13 @@ function AttachIcon({ mime }) {
 }
 
 export default function EventFormPage() {
+  const api      = usePortalApi();
+  const role     = usePortalRole();
+  const isStaff  = role === 'admin';
   const { id }   = useParams();
   const navigate = useNavigate();
   const isEdit   = Boolean(id);
+  const listPath = isStaff ? '/staff/events' : '/admin/events';
 
   const [form,             setForm]             = useState(EMPTY);
   const [banner,           setBanner]           = useState(null);
@@ -59,7 +63,7 @@ export default function EventFormPage() {
   /* ─── Load event (edit mode) ─── */
   useEffect(() => {
     if (!isEdit) return;
-    adminApi.get(`/events/${id}`)
+    api.get(`/events/${id}`)
       .then(res => {
         const ev = res.data;
         setForm({
@@ -94,7 +98,7 @@ export default function EventFormPage() {
       const fd = new FormData();
       fd.append('file', file);
       fd.append('folder', 'events');
-      const res = await adminApi.post('/media', fd);
+      const res = await api.post('/media', fd);
       setBanner({ url: res.data.url });
     } catch {
       setError('Banner upload failed — check file type (images only).');
@@ -124,7 +128,7 @@ export default function EventFormPage() {
       try {
         const fd = new FormData();
         fd.append('file', file);
-        const res = await adminApi.post(`/events/${id}/attachments`, fd);
+        const res = await api.post(`/events/${id}/attachments`, fd);
         uploaded.push(res.data);
       } catch (err) {
         setError(`Failed to upload "${file.name}": ${err?.message || 'unknown error'}`);
@@ -139,7 +143,7 @@ export default function EventFormPage() {
 
   const handleDeleteAttachment = async (attId) => {
     try {
-      await adminApi.delete(`/events/${id}/attachments/${attId}`);
+      await api.delete(`/events/${id}/attachments/${attId}`);
       setAttachments(prev => prev.filter(a => a.id !== attId));
     } catch {
       setError('Failed to delete attachment.');
@@ -152,16 +156,27 @@ export default function EventFormPage() {
       try {
         const fd = new FormData();
         fd.append('file', file);
-        await adminApi.post(`/events/${eventId}/attachments`, fd);
+        await api.post(`/events/${eventId}/attachments`, fd);
       } catch { /* non-blocking — event already saved */ }
     }
+  };
+
+  /* ─── Submit for Approval ─── */
+  const handleSubmitForApproval = async () => {
+    if (!isEdit) { setError('Save the event first before submitting for approval.'); return; }
+    setSaving(true); setError(''); setSuccess('');
+    try {
+      const res = await api.post(`/events/${id}/submit`);
+      setSuccess(res.message || 'Submitted for Super Admin approval!');
+    } catch (e) { setError(e?.message || 'Failed to submit for approval.'); }
+    finally { setSaving(false); }
   };
 
   /* ─── Delete event ─── */
   const handleDelete = async () => {
     try {
-      await adminApi.delete(`/events/${id}`);
-      navigate('/admin/events', { replace: true });
+      await api.delete(`/events/${id}`);
+      navigate(listPath, { replace: true });
     } catch {
       setError('Failed to delete event.');
       setDeleteConfirm(false);
@@ -185,15 +200,15 @@ export default function EventFormPage() {
       };
 
       if (isEdit) {
-        await adminApi.put(`/events/${id}`, payload);
+        await api.put(`/events/${id}`, payload);
         if (statusOverride) setForm(p => ({ ...p, status: statusOverride }));
         setSuccess('Event saved successfully!');
       } else {
-        const res   = await adminApi.post('/events', payload);
+        const res   = await api.post('/events', payload);
         const newId = res.data.id;
         if (pendingFiles.length) await uploadPendingFiles(newId);
         setSuccess(`Event created!${pendingFiles.length ? ` ${pendingFiles.length} file(s) uploaded.` : ''} Redirecting…`);
-        setTimeout(() => navigate(`/admin/events/${newId}/edit`), 1200);
+        setTimeout(() => navigate(`${listPath}/${newId}/edit`), 1200);
         return;
       }
     } catch (err) {
@@ -209,7 +224,7 @@ export default function EventFormPage() {
     const next = [...gallery, ...urls.filter(u => !gallery.includes(u))];
     setGallery(next);
     if (isEdit) {
-      try { await adminApi.post(`/events/${id}/gallery`, { urls }); }
+      try { await api.post(`/events/${id}/gallery`, { urls }); }
       catch { /* non-blocking */ }
     }
   };
@@ -217,7 +232,7 @@ export default function EventFormPage() {
   const removeGalleryImage = async (imgUrl) => {
     setGallery(prev => prev.filter(u => u !== imgUrl));
     if (isEdit) {
-      try { await adminApi.delete(`/events/${id}/gallery`, { data: { imageUrl: imgUrl } }); }
+      try { await api.delete(`/events/${id}/gallery`, { data: { imageUrl: imgUrl } }); }
       catch { /* non-blocking */ }
     }
   };
@@ -230,7 +245,7 @@ export default function EventFormPage() {
     <div className="cms-editor-page">
       {/* Top bar */}
       <div className="cms-editor-topbar">
-        <Link to="/admin/events" className="cms-back-btn">
+        <Link to={listPath} className="cms-back-btn">
           <ArrowLeft size={16} /> Events
         </Link>
         <h2 className="cms-editor-title">{isEdit ? 'Edit Event' : 'New Event'}</h2>
@@ -241,11 +256,18 @@ export default function EventFormPage() {
             </button>
           )}
           <button type="button" className="cms-save-draft-btn" onClick={e => handleSubmit(e, 'draft')} disabled={saving}>
-            <Save size={14} /> Save Draft
+            <Save size={14} /> {saving ? 'Saving…' : 'Save Draft'}
           </button>
-          <button type="button" className="cms-publish-btn" onClick={e => handleSubmit(e, 'published')} disabled={saving}>
-            <Globe size={14} /> {saving ? 'Saving…' : 'Publish'}
-          </button>
+          {isStaff ? (
+            <button type="button" className="cms-publish-btn" style={{ background: '#d97706' }}
+              onClick={handleSubmitForApproval} disabled={saving || !isEdit}>
+              <SendHorizontal size={14} /> Submit for Approval
+            </button>
+          ) : (
+            <button type="button" className="cms-publish-btn" onClick={e => handleSubmit(e, 'published')} disabled={saving}>
+              <Globe size={14} /> {saving ? 'Saving…' : 'Publish'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -455,11 +477,16 @@ export default function EventFormPage() {
           {/* Status */}
           <div className="cms-card">
             <h3 className="cms-card-title">Status</h3>
+            {isStaff && (
+              <p style={{ fontSize: 12, color: '#92400e', marginBottom: 8, padding: '6px 10px', background: '#fffbeb', borderRadius: 6, border: '1px solid #fde68a' }}>
+                Save as draft, then use "Submit for Approval" to request publishing.
+              </p>
+            )}
             <div className="cms-sel-wrap" style={{ marginBottom: 10 }}>
-              <select className="cms-sel" value={form.status} onChange={e => set('status', e.target.value)}>
+              <select className="cms-sel" value={form.status} onChange={e => set('status', e.target.value)} disabled={isStaff}>
                 <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="unpublished">Unpublished</option>
+                {!isStaff && <option value="published">Published</option>}
+                {!isStaff && <option value="unpublished">Unpublished</option>}
               </select>
             </div>
             <label className="cms-check-row">

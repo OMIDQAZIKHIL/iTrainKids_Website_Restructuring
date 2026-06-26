@@ -122,11 +122,13 @@ exports.getOne = async (req, res) => {
 exports.create = async (req, res) => {
   const { title, description, date, time, endTime, venue, registrationLink, status, featured, capacity, banner: bodyBanner, gallery: bodyGallery } = req.body;
   if (!title||!date) return res.status(400).json({ success:false, message:'Title and date are required' });
-  const bannerUrl = req.file ? `/uploads/images/${req.file.filename}` : (bodyBanner||null);
+  const bannerUrl  = req.file ? `/uploads/images/${req.file.filename}` : (bodyBanner||null);
+  const isStaff    = req.admin?.role === 'admin';
+  const finalStatus = isStaff ? 'draft' : (status || 'draft');
   const id = uuidv4();
   await db.execute(
-    `INSERT INTO events (id,slug,title,description,event_date,start_time,end_time,venue_name,registration_link,banner_url,status,is_featured,capacity,registered_count,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)`,
-    [id, slugify(title), title, description||'', date, time||'', endTime||'', venue||'', registrationLink||'', bannerUrl, status||'draft', featured==='true'||featured===true?1:0, parseInt(capacity)||0, req.admin?.id||null]
+    `INSERT INTO events (id,slug,title,description,event_date,start_time,end_time,venue_name,registration_link,banner_url,status,approval_status,is_featured,capacity,registered_count,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,0,?)`,
+    [id, slugify(title), title, description||'', date, time||'', endTime||'', venue||'', registrationLink||'', bannerUrl, finalStatus, featured==='true'||featured===true?1:0, parseInt(capacity)||0, req.admin?.id||null]
   );
   for (const [i, url] of parseGallery(bodyGallery).entries()) {
     await db.execute(`INSERT INTO event_gallery_images (event_id,image_url,sort_order) VALUES (?,?,?)`, [id, url, i]);
@@ -141,10 +143,12 @@ exports.update = async (req, res) => {
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
 
   const { title, description, date, time, endTime, venue, registrationLink, status, featured, capacity, banner: bodyBanner, gallery: bodyGallery } = req.body;
-  const bannerUrl = req.file ? `/uploads/images/${req.file.filename}` : (bodyBanner!==undefined ? (bodyBanner||null) : ev.banner_url);
+  const isStaff    = req.admin?.role === 'admin';
+  const finalStatus = isStaff && status === 'published' ? 'draft' : (status ?? ev.status);
+  const bannerUrl  = req.file ? `/uploads/images/${req.file.filename}` : (bodyBanner!==undefined ? (bodyBanner||null) : ev.banner_url);
   await db.execute(
     `UPDATE events SET title=?,description=?,event_date=?,start_time=?,end_time=?,venue_name=?,registration_link=?,banner_url=?,status=?,is_featured=?,capacity=?,updated_at=NOW() WHERE id=?`,
-    [title??ev.title, description??ev.description, date??ev.event_date, time??ev.start_time, endTime??ev.end_time, venue??ev.venue_name, registrationLink??ev.registration_link, bannerUrl, status??ev.status, featured!==undefined?(featured==='true'||featured===true?1:0):ev.is_featured, capacity!==undefined?parseInt(capacity):ev.capacity, ev.id]
+    [title??ev.title, description??ev.description, date??ev.event_date, time??ev.start_time, endTime??ev.end_time, venue??ev.venue_name, registrationLink??ev.registration_link, bannerUrl, finalStatus, featured!==undefined?(featured==='true'||featured===true?1:0):ev.is_featured, capacity!==undefined?parseInt(capacity):ev.capacity, ev.id]
   );
   if (bodyGallery !== undefined) {
     await db.execute(`DELETE FROM event_gallery_images WHERE event_id=?`, [ev.id]);
@@ -185,13 +189,52 @@ exports.removeGalleryImage = async (req, res) => {
 
 exports.setStatus = async (req, res) => {
   const { status } = req.body;
-  if (!['published','draft','unpublished'].includes(status)) return res.status(400).json({ success:false, message:'Invalid status' });
+  if (!['published','draft','unpublished','cancelled','archived'].includes(status))
+    return res.status(400).json({ success:false, message:'Invalid status' });
+  if (req.admin?.role === 'admin' && status === 'published')
+    return res.status(403).json({ success:false, message:'Staff cannot publish directly. Submit for approval instead.' });
   const [evRows] = await db.execute(`SELECT id FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
   const ev = evRows[0];
   if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
   await db.execute(`UPDATE events SET status=?, updated_at=NOW() WHERE id=?`, [status, ev.id]);
   const [rows] = await db.execute(`SELECT * FROM events WHERE id=?`, [ev.id]);
   res.json({ success:true, data:await rowToEvent(rows[0]) });
+};
+
+exports.submitForApproval = async (req, res) => {
+  const { createSubmission, notifySuperAdmins, logAudit } = require('../../utils/workflow');
+  try {
+    const [evRows] = await db.execute(`SELECT * FROM events WHERE id=? AND deleted_at IS NULL`, [req.params.id]);
+    const ev = evRows[0];
+    if (!ev) return res.status(404).json({ success:false, message:'Event not found' });
+    if (ev.approval_status === 'approved')
+      return res.status(400).json({ success:false, message:'This event is already approved and published.' });
+    if (ev.approval_status === 'pending')
+      return res.status(400).json({ success:false, message:'This event is already pending review.' });
+
+    await db.execute(
+      `UPDATE events SET approval_status='pending', submitted_by=?, submitted_at=NOW(), updated_at=NOW() WHERE id=?`,
+      [req.admin.id, ev.id]
+    );
+    const submissionId = await createSubmission({
+      module: 'events', contentId: ev.id,
+      contentTitle: ev.title, submittedBy: req.admin.id,
+    });
+    await notifySuperAdmins({
+      type: 'submission_pending',
+      title: 'New Event Awaiting Approval',
+      message: `${req.admin.name} submitted "${ev.title}" for review.`,
+      module: 'events', contentId: ev.id, submissionId,
+    });
+    await logAudit({ userId: req.admin.id, action: 'content.submitted', entityType: 'events', entityId: ev.id,
+      newValues: { approval_status: 'pending', title: ev.title }, ipAddress: req.ip });
+
+    const [rows] = await db.execute(`SELECT * FROM events WHERE id=?`, [ev.id]);
+    res.json({ success:true, data:await rowToEvent(rows[0]), message:'Event submitted for approval.' });
+  } catch (e) {
+    console.error('submitForApproval events:', e.message);
+    res.status(500).json({ success:false, message:'Failed to submit for approval.' });
+  }
 };
 
 exports.deleteEvent = async (req, res) => {
