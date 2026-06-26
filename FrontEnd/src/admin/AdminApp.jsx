@@ -15,6 +15,7 @@ import NewsEditorPage       from './pages/NewsEditorPage';
 import MediaLibraryPage     from './pages/MediaLibraryPage';
 import ContactsPage         from './pages/ContactsPage';
 import FranchisesPage       from './pages/FranchisesPage';
+import AdminCareersPage     from './pages/CareersPage';
 import adminApi             from './utils/adminApi';
 import './admin.css';
 
@@ -32,6 +33,9 @@ function AdminLayout() {
         .catch(() => {});
       adminApi.get('/franchise/badge')
         .then(res => setBadges(b => ({ ...b, franchise: res.count || 0 })))
+        .catch(() => {});
+      adminApi.get('/careers/badge')
+        .then(res => setBadges(b => ({ ...b, careers: res.count || 0 })))
         .catch(() => {});
     };
     fetchBadges();
@@ -75,6 +79,7 @@ function AdminLayout() {
             <Route path="media"            element={<MediaLibraryPage />} />
             <Route path="contacts"         element={<ContactsPage />} />
             <Route path="franchise"        element={<FranchisesPage />} />
+            <Route path="careers"          element={<AdminCareersPage />} />
             <Route path="*"               element={<Navigate to="dashboard" replace />} />
           </Routes>
         </main>

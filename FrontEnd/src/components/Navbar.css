@@ -253,4 +253,5 @@ html[data-theme="dark"] .btn-toggle {
   }
   .hamburger { display: flex; }
   .nav-end { display: none; }
+  .btn-toggle { margin-left: auto; }
 }

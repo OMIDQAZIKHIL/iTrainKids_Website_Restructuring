@@ -329,7 +329,28 @@ async function init() {
   // Patch existing franchise_enquiries tables missing the message column
   await db.query(`ALTER TABLE franchise_enquiries ADD COLUMN message TEXT AFTER investment_budget`).catch(() => {});
 
-  // ── M09: Analytics & Audit ─────────────────────────────────────
+  // ── M09: Career Applications ───────────────────────────────────
+  await q(`
+    CREATE TABLE IF NOT EXISTS career_applications (
+      id            CHAR(36)     NOT NULL PRIMARY KEY,
+      name          VARCHAR(255) NOT NULL,
+      email         VARCHAR(255) NOT NULL,
+      phone         VARCHAR(30),
+      position      VARCHAR(255) NOT NULL,
+      message       TEXT,
+      resume_url    TEXT,
+      resume_name   VARCHAR(255),
+      resume_size   INT UNSIGNED DEFAULT 0,
+      resume_type   VARCHAR(100),
+      status        ENUM('new','reviewing','interviewed','offered','hired','rejected','on_hold') DEFAULT 'new',
+      assigned_to   CHAR(36),
+      internal_notes TEXT,
+      submitted_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_status (status, submitted_at),
+      FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  // ── M10: Analytics & Audit ─────────────────────────────────────
   await q(`
     CREATE TABLE IF NOT EXISTS page_views (
       id           CHAR(36)     NOT NULL PRIMARY KEY,

@@ -109,6 +109,28 @@ const sendFranchiseConfirmation = ({ name, email }) =>
     html:    T.franchiseConfirmation({ name }),
   });
 
+/**
+ * Admin inbox notification when a career application is submitted.
+ * @param {{ id, name, email, phone, position, message, resumeUrl }} application
+ */
+const sendCareerNotification = (application) =>
+  sendEmail({
+    to:      getAdminEmail(),
+    subject: `New Career Application — ${application.position} (${application.name})`,
+    html:    T.careerNotification(application),
+  });
+
+/**
+ * Confirmation email to the job applicant.
+ * @param {{ name: string, email: string, position: string }} opts
+ */
+const sendCareerConfirmation = ({ name, email, position }) =>
+  sendEmail({
+    to:      email,
+    subject: 'We received your application — iTrainKids',
+    html:    T.careerConfirmation({ name, position }),
+  });
+
 // ── Future features — ready to use when the features are built ─────────────────
 
 /**
@@ -177,6 +199,8 @@ module.exports = {
   sendNewsletterWelcome,
   sendFranchiseNotification,
   sendFranchiseConfirmation,
+  sendCareerNotification,
+  sendCareerConfirmation,
   sendEnrollmentConfirmation,
   sendEventRegistrationConfirmation,
   sendEventReminder,

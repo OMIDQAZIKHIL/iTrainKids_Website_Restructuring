@@ -27,6 +27,21 @@ export const franchiseApi = {
   submit: data => api.post('/franchise', data),
 };
 
+export const careersApi = {
+  submit: (data) => {
+    const fd = new FormData();
+    Object.entries(data).forEach(([k, v]) => {
+      if (v !== null && v !== undefined) fd.append(k, v);
+    });
+    // Remove Content-Type so the browser sets multipart/form-data with the correct boundary.
+    // Increase timeout to 60 s to accommodate large CV file uploads.
+    return api.post('/careers', fd, {
+      headers: { 'Content-Type': undefined },
+      timeout: 60000,
+    });
+  },
+};
+
 export const newsletterApi = {
   subscribe: email => api.post('/newsletter', { email }),
 };

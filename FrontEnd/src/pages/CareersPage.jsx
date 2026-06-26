@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, ChevronRight, CheckCircle, MapPin, Clock, Briefcase,
   Heart, Zap, Users, BookOpen, Coffee, Globe, Star, Mail, Phone,
+  MessageCircle, Paperclip, X, AlertCircle,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { careersApi } from '../services/api';
 import './CareersPage.css';
 
 const PERKS = [
@@ -88,12 +90,50 @@ const VALUES = [
 ];
 
 export default function CareersPage() {
-  const [openJob, setOpenJob] = useState(null);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', position: '', message: '' });
+  const [openJob, setOpenJob]   = useState(null);
+  const [form, setForm]         = useState({ name: '', email: '', phone: '', position: '', message: '' });
+  const [resume, setResume]     = useState(null);
+  const [loading, setLoading]   = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError]       = useState('');
+  const fileRef = useRef(null);
 
-  const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
-  const handleSubmit = e => { e.preventDefault(); setSubmitted(true); };
+  const handleChange = e => {
+    setError('');
+    setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+  };
+
+  const handleFile = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const allowedTypes = ['application/pdf', 'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    if (!allowedTypes.includes(f.type))
+      return setError('Please upload a PDF or Word document (.pdf, .doc, .docx)');
+    if (f.size > 10 * 1024 * 1024)
+      return setError('File must be under 10 MB');
+    setResume(f);
+    setError('');
+  };
+
+  const removeFile = () => {
+    setResume(null);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      await careersApi.submit({ ...form, resume: resume || undefined });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="cr">
@@ -276,6 +316,9 @@ export default function CareersPage() {
               <a href="tel:+60327330337" className="cr-contact-row">
                 <Phone size={16} /> +603 2733 0337
               </a>
+              <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="cr-contact-row">
+                <MessageCircle size={16} /> WhatsApp Us
+              </a>
               <div className="cr-contact-row cr-contact-addr">
                 <MapPin size={16} />
                 <span>C-L19-08, KL Trillion, 338 Jalan Tun Razak,<br />50400 Kuala Lumpur</span>
@@ -288,8 +331,13 @@ export default function CareersPage() {
               <div className="cr-form-success">
                 <CheckCircle size={44} className="cr-success-icon" />
                 <h3>Application Received!</h3>
-                <p>Thank you for your interest in joining iTrainKids. Our team will review your
-                application and reach out within 5 business days.</p>
+                <p>
+                  Thank you for your interest in joining iTrainKids. Our HR team will review
+                  your application and reach out within 5 business days.
+                </p>
+                <button className="cr-ghost-btn" onClick={() => setSubmitted(false)}>
+                  Submit another application
+                </button>
               </div>
             ) : (
               <form className="cr-form" onSubmit={handleSubmit}>
@@ -297,14 +345,14 @@ export default function CareersPage() {
                 <p className="cr-form-sub">Our HR team responds within 5 business days.</p>
 
                 <div className="cr-field">
-                  <label className="cr-label">Full Name</label>
+                  <label className="cr-label">Full Name <span className="cr-req">*</span></label>
                   <input className="cr-input" name="name" type="text"
                     placeholder="Your full name"
                     value={form.name} onChange={handleChange} required />
                 </div>
 
                 <div className="cr-field">
-                  <label className="cr-label">Email Address</label>
+                  <label className="cr-label">Email Address <span className="cr-req">*</span></label>
                   <input className="cr-input" name="email" type="email"
                     placeholder="your@email.com"
                     value={form.email} onChange={handleChange} required />
@@ -314,11 +362,11 @@ export default function CareersPage() {
                   <label className="cr-label">Phone / WhatsApp</label>
                   <input className="cr-input" name="phone" type="tel"
                     placeholder="+60 12 345 6789"
-                    value={form.phone} onChange={handleChange} required />
+                    value={form.phone} onChange={handleChange} />
                 </div>
 
                 <div className="cr-field">
-                  <label className="cr-label">Position Applying For</label>
+                  <label className="cr-label">Position Applying For <span className="cr-req">*</span></label>
                   <select className="cr-input cr-select" name="position"
                     value={form.position} onChange={handleChange} required>
                     <option value="">Select a position…</option>
@@ -328,15 +376,44 @@ export default function CareersPage() {
                 </div>
 
                 <div className="cr-field">
-                  <label className="cr-label">Tell Us About Yourself</label>
+                  <label className="cr-label">Cover Letter / Message</label>
                   <textarea className="cr-input cr-textarea" name="message"
                     placeholder="Share a bit about your experience, why you'd love to join iTrainKids, and any relevant skills…"
                     rows={4}
-                    value={form.message} onChange={handleChange} required />
+                    value={form.message} onChange={handleChange} />
                 </div>
 
-                <button type="submit" className="btn cr-btn-submit">
-                  Send Application <ChevronRight size={16} />
+                <div className="cr-field">
+                  <label className="cr-label">CV / Resume <span className="cr-optional">(optional)</span></label>
+                  {resume ? (
+                    <div className="cr-file-chosen">
+                      <Paperclip size={14} />
+                      <span className="cr-file-name">{resume.name}</span>
+                      <span className="cr-file-size">({(resume.size / 1024).toFixed(0)} KB)</span>
+                      <button type="button" className="cr-file-remove" onClick={removeFile} aria-label="Remove file">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" className="cr-file-btn" onClick={() => fileRef.current?.click()}>
+                      <Paperclip size={15} /> Attach CV / Resume
+                    </button>
+                  )}
+                  <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" className="cr-file-hidden"
+                    onChange={handleFile} />
+                  <p className="cr-file-hint">PDF or Word, max 10 MB</p>
+                </div>
+
+                {error && (
+                  <div className="cr-form-error">
+                    <AlertCircle size={15} /> {error}
+                  </div>
+                )}
+
+                <button type="submit" className="cr-btn-submit" disabled={loading}>
+                  {loading
+                    ? <><span className="cr-spinner" /> Sending…</>
+                    : <>Send Application <ChevronRight size={16} /></>}
                 </button>
                 <p className="cr-form-note">No spam. Every application is personally reviewed.</p>
               </form>

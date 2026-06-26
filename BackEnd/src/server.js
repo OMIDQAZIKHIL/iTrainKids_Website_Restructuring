@@ -14,6 +14,7 @@ const contactRoutes      = require('./routes/contact');
 const coursesRoutes      = require('./routes/courses');
 const newsletterRoutes   = require('./routes/newsletter');
 const franchiseRoutes    = require('./routes/franchise');
+const careerRoutes       = require('./routes/career');
 const publicEventsRoutes = require('./routes/events');
 const adminAuthRoutes    = require('./routes/admin/auth');
 const adminDashRoutes    = require('./routes/admin/dashboard');
@@ -22,6 +23,7 @@ const adminNewsRoutes     = require('./routes/admin/news');
 const adminMediaRoutes    = require('./routes/admin/media');
 const adminContactsRoutes  = require('./routes/admin/contacts');
 const adminFranchiseRoutes = require('./routes/admin/franchise');
+const adminCareersRoutes   = require('./routes/admin/careers');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -59,12 +61,17 @@ const franchiseLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, max: 3,
   message:  { success: false, message: 'Too many franchise enquiry requests. Try again in an hour.' },
 });
+const careerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 5,
+  message:  { success: false, message: 'Too many career applications. Try again in an hour.' },
+});
 
 // ── Public routes ──────────────────────────────────────────────
-app.use('/api/contact',    contactLimiter,   contactRoutes);
+app.use('/api/contact',    contactLimiter,  contactRoutes);
 app.use('/api/courses',    coursesRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 app.use('/api/franchise',  franchiseLimiter, franchiseRoutes);
+app.use('/api/careers',    careerLimiter,   careerRoutes);
 app.use('/api/events',     publicEventsRoutes);
 
 // ── Admin routes ───────────────────────────────────────────────
@@ -75,6 +82,7 @@ app.use('/api/admin/news',      adminNewsRoutes);
 app.use('/api/admin/media',     adminMediaRoutes);
 app.use('/api/admin/contacts',  adminContactsRoutes);
 app.use('/api/admin/franchise', adminFranchiseRoutes);
+app.use('/api/admin/careers',   adminCareersRoutes);
 
 // ── Health check ───────────────────────────────────────────────
 app.get('/api/health', (_req, res) =>

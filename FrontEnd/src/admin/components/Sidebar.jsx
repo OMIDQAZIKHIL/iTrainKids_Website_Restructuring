@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, GraduationCap, BookOpen, Calendar, Mail,
   Building2, Newspaper, MapPin, Settings, LogOut,
-  ChevronLeft, ChevronRight, Image,
+  ChevronLeft, ChevronRight, Image, Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -34,6 +34,7 @@ const GROUPS = [
     label: 'Business',
     items: [
       { to: '/admin/franchise', icon: Building2, label: 'Franchise'             },
+      { to: '/admin/careers',   icon: Briefcase, label: 'Careers'               },
       { to: '/admin/locations', icon: MapPin,    label: 'Locations', soon: true },
     ],
   },

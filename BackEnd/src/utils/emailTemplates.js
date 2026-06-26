@@ -248,6 +248,59 @@ const contactReply = ({ name, subject, message }) =>
       This is a reply to your enquiry submitted via iTrainKids.com.
     </p>`);
 
+/**
+ * Admin notification — new career application
+ * @param {{ id, name, email, phone, position, message, resumeUrl }} application
+ */
+const careerNotification = ({ name, email, phone, position, message, resumeUrl }) =>
+  wrap(`
+    <h2 style="color:${C.dark};margin:0 0 8px">New Career Application</h2>
+    <p style="color:${C.body}">A new job application has been submitted via the iTrainKids website.</p>
+    ${table([
+      row('Name',     name),
+      row('Email',    `<a href="mailto:${email}" style="color:${C.primary}">${email}</a>`),
+      row('Phone',    phone  || '—'),
+      row('Position', position),
+      row('Resume',   resumeUrl ? `<a href="${process.env.BACKEND_URL || 'http://localhost:5000'}${resumeUrl}" style="color:${C.primary}">Download CV</a>` : 'Not provided'),
+    ])}
+    ${blockquote('Cover Letter / Message', message)}
+    <p style="color:${C.muted};font-size:13px">
+      Review this application in the <a href="${process.env.ADMIN_URL || 'http://localhost:3000'}/admin/careers" style="color:${C.primary}">Admin Dashboard → Career Applications</a>.
+    </p>`);
+
+/**
+ * Confirmation email to the job applicant
+ * @param {{ name: string, position: string }} opts
+ */
+const careerConfirmation = ({ name, position }) =>
+  wrap(`
+    <h2 style="color:${C.dark};margin:0 0 8px">Application Received!</h2>
+    <p style="color:${C.body}">Hi ${name},</p>
+    <p style="color:${C.body}">
+      Thank you for applying to join the iTrainKids team. We&rsquo;ve received your application
+      for <strong>${position}</strong> and our HR team will review it carefully.
+    </p>
+    <p style="color:${C.body}">
+      We aim to respond to all applications within <strong>5 business days</strong>.
+      If your profile matches what we&rsquo;re looking for, we&rsquo;ll reach out to arrange next steps.
+    </p>
+    <div style="background:#f0f7ff;border-left:4px solid ${C.primary};padding:14px 18px;border-radius:0 8px 8px 0;margin:20px 0">
+      <p style="color:${C.dark};font-weight:700;margin:0 0 4px">What happens next?</p>
+      <ol style="color:${C.body};margin:0;padding-left:18px;line-height:2">
+        <li>Our HR team reviews your application</li>
+        <li>Shortlisted candidates are contacted for an interview</li>
+        <li>Final interview and offer stage</li>
+      </ol>
+    </div>
+    <p style="color:${C.body}">
+      In the meantime, feel free to explore what we do at
+      <a href="https://itrainkids.com" style="color:${C.primary}">itrainkids.com</a>.
+    </p>
+    <p style="color:${C.muted};font-size:13px">
+      Questions? Email us at
+      <a href="mailto:info@itrainkids.com" style="color:${C.primary}">info@itrainkids.com</a>
+    </p>`);
+
 module.exports = {
   passwordReset,
   contactNotification,
@@ -255,6 +308,8 @@ module.exports = {
   newsletterWelcome,
   franchiseNotification,
   franchiseConfirmation,
+  careerNotification,
+  careerConfirmation,
   enrollmentConfirmation,
   eventRegistrationConfirmation,
   eventReminder,

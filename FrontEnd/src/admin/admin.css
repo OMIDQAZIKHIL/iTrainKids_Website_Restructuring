@@ -1463,6 +1463,16 @@
 }
 .ct-delete-btn:hover { background: rgba(255,0,98,0.12); border-color: var(--itk-pink); }
 
+/* CV / Resume download link in career panel */
+.ct-resume-link {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+  background: rgba(10,85,197,0.08); border: 1px solid rgba(10,85,197,0.25);
+  color: var(--itk-blue); text-decoration: none; transition: background var(--t), border-color var(--t);
+}
+.ct-resume-link:hover { background: rgba(10,85,197,0.16); border-color: var(--itk-blue); }
+.ct-resume-link span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 1100px) {
   .ct-page.has-panel .ct-main { grid-template-columns: 1fr 340px; }
