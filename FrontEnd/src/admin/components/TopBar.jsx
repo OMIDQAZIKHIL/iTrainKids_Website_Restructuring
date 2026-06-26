@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Bell, ExternalLink, CheckCircle, Clock, X, Check } from 'lucide-react';
+import { Menu, Bell, ExternalLink, CheckCircle, Clock, X, Check, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import adminApi from '../utils/adminApi';
 
@@ -44,7 +44,12 @@ const TYPE_COLOR = {
 export default function TopBar({ onMobileMenu }) {
   const { pathname } = useLocation();
   const navigate     = useNavigate();
-  const { admin }    = useAuth();
+  const { admin, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/admin/login');
+  };
   const page         = getTitle(pathname);
 
   const [open,         setOpen]         = useState(false);
@@ -212,6 +217,11 @@ export default function TopBar({ onMobileMenu }) {
             <p className="tb-email">{admin?.email}</p>
           </div>
         </div>
+
+        <button className="tb-logout-btn" onClick={handleLogout} title="Sign Out">
+          <LogOut size={15} />
+          <span>Sign Out</span>
+        </button>
       </div>
     </header>
   );

@@ -1,12 +1,13 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, GraduationCap, BookOpen, Calendar, Mail,
-  Building2, Newspaper, MapPin, Settings, LogOut,
+  Building2, Newspaper, MapPin, Settings,
   ChevronLeft, ChevronRight, Image, Briefcase, ShieldCheck, ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../hooks/usePermission';
+// useNavigate no longer needed — logout handled in TopBar
 
 const GROUPS = [
   {
@@ -42,22 +43,16 @@ const GROUPS = [
   {
     label: 'System',
     items: [
-      { to: '/admin/admin-users',        icon: ShieldCheck,    label: 'Admin Users',      superOnly: true },
+      { to: '/admin/admin-users',        icon: ShieldCheck,    label: 'Admin Users',       superOnly: true },
       { to: '/admin/content-approvals',  icon: ClipboardCheck, label: 'Content Approvals', superOnly: true, badge: 'approvals' },
-      { to: '/admin/settings',           icon: Settings,       label: 'Settings',         soon: true },
+      { to: '/admin/settings',           icon: Settings,       label: 'Settings',          soon: true },
     ],
   },
 ];
 
 export default function Sidebar({ collapsed, onToggle, badges = {} }) {
-  const { admin, logout } = useAuth();
-  const navigate     = useNavigate();
+  const { admin } = useAuth();
   const isSuperAdmin = admin?.role === 'super_admin';
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/admin/login');
-  };
 
   const isVisible = (item) => {
     if (item.soon) return true;
@@ -67,27 +62,33 @@ export default function Sidebar({ collapsed, onToggle, badges = {} }) {
   };
 
   return (
+    <>
+    <button
+      className={`sb-toggle${collapsed ? ' collapsed' : ''}`}
+      onClick={onToggle}
+      title={collapsed ? 'Expand' : 'Collapse'}
+    >
+      {collapsed ? <ChevronRight style={{ width: 12, height: 12 }} /> : <ChevronLeft style={{ width: 12, height: 12 }} />}
+    </button>
+
     <aside className={`admin-sidebar${collapsed ? ' collapsed' : ''}`}>
-      {/* Logo */}
+
+      {/* ── Logo + portal label ───────────────────────────── */}
       <div className="sb-logo">
-        <div className="sb-logo-icon">iT</div>
+        <img
+          src="/itrainlogo.png"
+          alt="iTrainKids"
+          className={`sb-logo-img${collapsed ? ' collapsed' : ''}`}
+        />
         {!collapsed && (
-          <div className="sb-logo-text">
-            <span className="sb-logo-name">iTrainKids</span>
-            <span className="sb-logo-sub">Admin Panel</span>
+          <div className="sb-portal-badge">
+            <span className="sb-portal-dot" />
+            <span className="sb-portal-name">Super Admin Portal</span>
           </div>
         )}
       </div>
 
-      {/* Collapse toggle */}
-      <button className="sb-toggle" onClick={onToggle} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-        {collapsed
-          ? <ChevronRight style={{ width: 12, height: 12 }} />
-          : <ChevronLeft  style={{ width: 12, height: 12 }} />
-        }
-      </button>
-
-      {/* Navigation */}
+      {/* ── Navigation ───────────────────────────────────── */}
       <nav className="sb-nav">
         {GROUPS.map(group => {
           const visibleItems = group.items.filter(isVisible);
@@ -95,7 +96,7 @@ export default function Sidebar({ collapsed, onToggle, badges = {} }) {
           return (
             <div key={group.label} className="sb-group">
               {!collapsed && <p className="sb-group-label">{group.label}</p>}
-              {visibleItems.map(({ to, icon: Icon, label, soon, superOnly, badge: badgeKey }) => {
+              {visibleItems.map(({ to, icon: Icon, label, soon, badge: badgeKey }) => {
                 const routeKey   = badgeKey || to.replace('/admin/', '');
                 const badgeCount = badges[routeKey] || 0;
                 return (
@@ -129,22 +130,8 @@ export default function Sidebar({ collapsed, onToggle, badges = {} }) {
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="sb-footer">
-        <div className="sb-user">
-          <div className="sb-avatar">{admin?.name?.[0] || 'A'}</div>
-          {!collapsed && (
-            <div style={{ minWidth: 0 }}>
-              <p className="sb-user-name">{admin?.name}</p>
-              <p className="sb-user-role">{admin?.role?.replace('_', ' ')}</p>
-            </div>
-          )}
-        </div>
-        <button className="sb-logout" onClick={handleLogout} title="Logout">
-          <LogOut className="sb-icon" />
-          {!collapsed && <span>Sign Out</span>}
-        </button>
-      </div>
+
     </aside>
+    </>
   );
 }

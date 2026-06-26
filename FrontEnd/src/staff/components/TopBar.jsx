@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Menu, Bell, ExternalLink, CheckCircle, X, Check } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Menu, Bell, ExternalLink, CheckCircle, X, Check, LogOut } from 'lucide-react';
 import { useStaffAuth } from '../context/AuthContext';
 import staffApi from '../utils/staffApi';
 import '../../admin/admin.css';
@@ -31,7 +31,13 @@ const TYPE_COLOR = { content_approved: '#10b981',   content_rejected: '#ef4444' 
 
 export default function StaffTopBar({ onMobileMenu }) {
   const { pathname } = useLocation();
-  const { staff }    = useStaffAuth();
+  const navigate     = useNavigate();
+  const { staff, logout } = useStaffAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/staff/login');
+  };
   const page         = getTitle(pathname);
 
   const [open,    setOpen]    = useState(false);
@@ -186,6 +192,11 @@ export default function StaffTopBar({ onMobileMenu }) {
             <p className="tb-email">{staff?.email}</p>
           </div>
         </div>
+
+        <button className="tb-logout-btn" onClick={handleLogout} title="Sign Out">
+          <LogOut size={15} />
+          <span>Sign Out</span>
+        </button>
       </div>
     </header>
   );

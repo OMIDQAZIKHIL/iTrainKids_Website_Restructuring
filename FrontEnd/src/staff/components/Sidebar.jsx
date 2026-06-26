@@ -1,8 +1,8 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, GraduationCap, BookOpen, Calendar, Mail,
-  Building2, Newspaper, Image, Briefcase, Settings, LogOut,
+  Building2, Newspaper, Image, Briefcase, Settings,
   ChevronLeft, ChevronRight, MapPin,
 } from 'lucide-react';
 import { useStaffAuth } from '../context/AuthContext';
@@ -48,13 +48,7 @@ const GROUPS = [
 ];
 
 export default function StaffSidebar({ collapsed, onToggle, badges = {} }) {
-  const { staff, logout } = useStaffAuth();
-  const navigate          = useNavigate();
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/staff/login');
-  };
+  const { staff } = useStaffAuth();
 
   const isVisible = (item) => {
     if (item.soon) return true;
@@ -64,27 +58,33 @@ export default function StaffSidebar({ collapsed, onToggle, badges = {} }) {
   };
 
   return (
+    <>
+    <button
+      className={`sb-toggle${collapsed ? ' collapsed' : ''}`}
+      onClick={onToggle}
+      title={collapsed ? 'Expand' : 'Collapse'}
+    >
+      {collapsed ? <ChevronRight style={{ width: 12, height: 12 }} /> : <ChevronLeft style={{ width: 12, height: 12 }} />}
+    </button>
+
     <aside className={`admin-sidebar${collapsed ? ' collapsed' : ''}`}>
-      {/* Logo */}
+
+      {/* ── Logo + portal label ───────────────────────────── */}
       <div className="sb-logo">
-        <div className="sb-logo-icon">iT</div>
+        <img
+          src="/itrainlogo.png"
+          alt="iTrainKids"
+          className={`sb-logo-img${collapsed ? ' collapsed' : ''}`}
+        />
         {!collapsed && (
-          <div className="sb-logo-text">
-            <span className="sb-logo-name">iTrainKids</span>
-            <span className="sb-logo-sub">Staff Panel</span>
+          <div className="sb-portal-badge">
+            <span className="sb-portal-dot" />
+            <span className="sb-portal-name">Admin Portal</span>
           </div>
         )}
       </div>
 
-      {/* Collapse toggle */}
-      <button className="sb-toggle" onClick={onToggle} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-        {collapsed
-          ? <ChevronRight style={{ width: 12, height: 12 }} />
-          : <ChevronLeft  style={{ width: 12, height: 12 }} />
-        }
-      </button>
-
-      {/* Navigation */}
+      {/* ── Navigation ───────────────────────────────────── */}
       <nav className="sb-nav">
         {GROUPS.map(group => {
           const visibleItems = group.items.filter(isVisible);
@@ -126,22 +126,8 @@ export default function StaffSidebar({ collapsed, onToggle, badges = {} }) {
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="sb-footer">
-        <div className="sb-user">
-          <div className="sb-avatar">{staff?.name?.[0]?.toUpperCase() || 'S'}</div>
-          {!collapsed && (
-            <div style={{ minWidth: 0 }}>
-              <p className="sb-user-name">{staff?.name || staff?.email}</p>
-              <p className="sb-user-role">Staff Admin</p>
-            </div>
-          )}
-        </div>
-        <button className="sb-logout" onClick={handleLogout} title="Sign Out">
-          <LogOut className="sb-icon" />
-          {!collapsed && <span>Sign Out</span>}
-        </button>
-      </div>
+
     </aside>
+    </>
   );
 }
