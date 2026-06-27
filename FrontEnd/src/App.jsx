@@ -16,6 +16,7 @@ import FranchisePage from './pages/FranchisePage';
 import ContactPage from './pages/ContactPage';
 import EventsPage from './pages/EventsPage';
 import CareersPage from './pages/CareersPage';
+import SignInPage   from './pages/SignInPage';
 import './App.css';
 // About section was moved to a dedicated page: ./pages/About.jsx
 
@@ -62,8 +63,9 @@ export default function App() {
         <Route path="/itrainkids-islamic" element={<IslamicPage />} />
         <Route path="/franchise" element={<FranchisePage />} />
         <Route path="/contact" element={<ContactPage />} />
-        <Route path="/events" element={<EventsPage />} />
-        <Route path="/careers" element={<CareersPage />} />
+        <Route path="/events"   element={<EventsPage />} />
+        <Route path="/careers"  element={<CareersPage />} />
+        <Route path="/sign-in"  element={<SignInPage />} />
         <Route path="*" element={<HomePage />} />
         {/* Super Admin Portal — /admin/* */}
         <Route path="/admin/*" element={<AdminApp />} />

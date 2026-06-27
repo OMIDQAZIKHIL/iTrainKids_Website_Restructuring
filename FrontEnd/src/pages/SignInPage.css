@@ -1,0 +1,146 @@
+/* ── Sign In Page ── */
+.si-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-1, #f4f5f7);
+  padding: 80px 16px 40px;
+  position: relative;
+}
+
+html[data-theme="dark"] .si-page {
+  background: var(--bg-1, #12141a);
+}
+
+/* Back link */
+.si-site-back {
+  position: absolute;
+  top: 24px; left: 24px;
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--text-3, #6b7280);
+  text-decoration: none;
+  font-size: 13px; font-weight: 600;
+  transition: color .15s;
+}
+.si-site-back:hover { color: var(--text, #111); }
+
+/* Logo */
+.si-logo-wrap { margin-bottom: 28px; }
+.si-logo { height: 38px; width: auto; display: block; }
+
+/* Card */
+.si-card {
+  background: var(--bg, #fff);
+  border: 1px solid var(--border-md, #e5e7eb);
+  border-radius: 20px;
+  padding: 40px 36px;
+  width: 100%; max-width: 420px;
+  box-shadow: 0 8px 40px rgba(0,0,0,.07), 0 2px 8px rgba(0,0,0,.04);
+}
+html[data-theme="dark"] .si-card {
+  background: var(--bg, #1c1e26);
+  border-color: rgba(255,255,255,.1);
+  box-shadow: 0 8px 40px rgba(0,0,0,.3);
+}
+
+/* Heading */
+.si-heading {
+  font-size: 24px; font-weight: 800;
+  color: var(--text, #111);
+  text-align: center; margin: 0 0 6px;
+}
+.si-sub {
+  font-size: 13px; color: var(--text-3, #6b7280);
+  text-align: center; margin: 0 0 28px;
+}
+
+/* Portal selection grid */
+.si-portal-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  margin-bottom: 28px;
+}
+
+.si-portal-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 22px 12px;
+  border: 1.5px solid var(--border-md, #e5e7eb);
+  border-radius: 14px;
+  background: var(--bg-1, #f9fafb);
+  cursor: pointer;
+  font-family: var(--font-body, sans-serif);
+  transition: border-color .18s ease, background .18s ease,
+              box-shadow .18s ease, transform .18s ease;
+}
+.si-portal-btn:hover {
+  border-color: #0a55c5;
+  background: rgba(10,85,197,.04);
+  box-shadow: 0 6px 20px rgba(10,85,197,.13);
+  transform: translateY(-2px);
+}
+.si-portal-btn:active { transform: translateY(0); }
+
+html[data-theme="dark"] .si-portal-btn {
+  background: rgba(255,255,255,.04);
+  border-color: rgba(255,255,255,.12);
+}
+html[data-theme="dark"] .si-portal-btn:hover {
+  background: rgba(10,85,197,.12);
+  border-color: #5b9aff;
+}
+
+/* Icon pill */
+.si-p-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 14px;
+  flex-shrink: 0;
+}
+.si-p-icon--admin { background: rgba(10,85,197,.1); color: #0a55c5; }
+.si-p-icon--staff { background: rgba(1,149,106,.1);  color: #01956a; }
+html[data-theme="dark"] .si-p-icon--admin { background: rgba(91,154,255,.15); color: #5b9aff; }
+html[data-theme="dark"] .si-p-icon--staff { background: rgba(52,211,153,.15); color: #34d399; }
+
+.si-p-label {
+  font-size: 13px; font-weight: 700;
+  color: var(--text, #111);
+}
+
+/* Selected portal back + badge */
+.si-back-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: none; border: none; cursor: pointer; padding: 0;
+  font-size: 12px; font-weight: 600; color: var(--text-3, #9ca3af);
+  margin-bottom: 16px;
+  transition: color .15s;
+}
+.si-back-btn:hover { color: var(--text, #111); }
+
+.si-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  margin-bottom: 18px;
+}
+.si-badge--admin { background: rgba(10,85,197,.1); color: #0a55c5; }
+.si-badge--staff { background: rgba(1,149,106,.1);  color: #01956a; }
+html[data-theme="dark"] .si-badge--admin { background: rgba(91,154,255,.15); color: #5b9aff; }
+html[data-theme="dark"] .si-badge--staff { background: rgba(52,211,153,.15); color: #34d399; }
+
+/* Footer note */
+.si-footer-note {
+  text-align: center; font-size: 13px; color: var(--text-3, #6b7280);
+  margin: 0;
+}
+.si-link {
+  color: #0a55c5; font-weight: 600; text-decoration: none;
+}
+.si-link:hover { text-decoration: underline; }
+
+/* Responsive */
+@media (max-width: 480px) {
+  .si-card { padding: 28px 20px; }
+  .si-portal-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .si-p-icon { width: 44px; height: 44px; }
+}

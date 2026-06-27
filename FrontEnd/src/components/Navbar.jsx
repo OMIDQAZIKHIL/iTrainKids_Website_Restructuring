@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X, ChevronDown, MessageCircle, Sun, Moon, ChevronRight, MapPin } from 'lucide-react';
+import { Menu, X, ChevronDown, MessageCircle, Sun, Moon, ChevronRight } from 'lucide-react';
 import './Navbar.css';
 import { LOCATION_MENU_GROUPS } from '../data/locations';
 
@@ -24,13 +24,13 @@ const GROUP_META = {
 };
 
 export default function Navbar() {
-  const [stuck, setStuck]           = useState(false);
-  const [open, setOpen]             = useState(false);
-  const [programsDd, setProgramsDd] = useState(false);
-  const [locationsDd, setLocationsDd] = useState(false);
+  const [stuck, setStuck]               = useState(false);
+  const [open, setOpen]                 = useState(false);
+  const [programsDd, setProgramsDd]     = useState(false);
+  const [locationsDd, setLocationsDd]   = useState(false);
   const [locationHover, setLocationHover] = useState('Malaysia');
-  const [isDesktop, setIsDesktop]   = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 860 : true));
-  const [theme, setTheme]           = useState('light');
+  const [isDesktop, setIsDesktop]       = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 860 : true));
+  const [theme, setTheme]               = useState('light');
 
   useEffect(() => {
     const fn = () => setStuck(window.scrollY > 50);
@@ -74,10 +74,6 @@ export default function Navbar() {
   const openPrograms  = () => { setProgramsDd(true);  setLocationsDd(false); };
   const openLocations = () => { setLocationsDd(true); setProgramsDd(false); };
 
-  const handleLocationHover = title => {
-    setLocationHover(title === 'Malaysia' ? 'Malaysia' : '');
-  };
-
   return (
     <nav className={`nav${stuck ? ' stuck' : ''}`}>
       <div className="wrap nav-inner">
@@ -111,8 +107,8 @@ export default function Navbar() {
             )}
           </div>
 
-          <Link to="/about"   className="nav-link" onClick={close}>About</Link>
-          <Link to="/itrainkids-islamic" className="nav-link" onClick={close}>iTrainKids Islamic</Link>
+          <Link to="/about"               className="nav-link" onClick={close}>About</Link>
+          <Link to="/itrainkids-islamic"  className="nav-link" onClick={close}>iTrainKids Islamic</Link>
 
           {/* Locations */}
           <div className="nav-item nav-item--loc"
@@ -127,7 +123,6 @@ export default function Navbar() {
               const asia = LOCATION_MENU_GROUPS.find(g => g.title === 'Asia');
               return (
                 <div className="nav-dd nav-dd--locations">
-                  {/* Left column — country names */}
                   <div className="nav-loc-col">
                     {my && (
                       <Link
@@ -152,7 +147,6 @@ export default function Navbar() {
                     ))}
                   </div>
 
-                  {/* Right column — branches, same panel */}
                   {locationHover === 'Malaysia' && my && (
                     <div className="nav-loc-col nav-loc-col--right">
                       {my.branches.map(branch => (
@@ -169,24 +163,44 @@ export default function Navbar() {
 
           <Link to="/events"    className="nav-link" onClick={close}>Events</Link>
           <Link to="/franchise" className="nav-link" onClick={close}>Franchise</Link>
+          <Link to="/contact"   className="nav-link" onClick={close}>Contact</Link>
 
-          <Link to="/contact" className="nav-link" onClick={close}>Contact</Link>
+          {/* ── Mobile auth links (inside hamburger menu) ── */}
+          <div className="nav-auth-mobile">
+            <Link to="/sign-in"        className="nav-auth-mobile-link" onClick={close}>Sign In</Link>
+            <Link to="/staff/register" className="nav-auth-mobile-link nav-auth-mobile-link--up" onClick={close}>Sign Up</Link>
+          </div>
         </div>
 
-        <div className="nav-end">
-          <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="btn btn-wa">
+        {/* ── Right controls ───────────────────────────── */}
+        <div className="nav-controls">
+          <a href="https://wa.link/ijjlze" target="_blank" rel="noopener noreferrer" className="nav-wa-btn">
             <MessageCircle size={15} /> WhatsApp
           </a>
-        </div>
 
-        <button
-          className="btn btn-ghost btn-toggle"
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
+          <div className="nav-ctrl-divider" />
+
+          <button
+            className="nav-theme-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+
+          <div className="nav-ctrl-divider" />
+
+          {/* Sign In — outlined */}
+          <Link to="/sign-in" className="nav-auth-btn nav-auth-btn--in">
+            Sign In
+          </Link>
+
+          {/* Sign Up — filled */}
+          <Link to="/staff/register" className="nav-auth-btn nav-auth-btn--up">
+            Sign Up
+          </Link>
+        </div>
 
         <button className="hamburger" onClick={() => setOpen(!open)} aria-label="Menu">
           {open ? <X size={22} /> : <Menu size={22} />}

@@ -193,27 +193,99 @@ html[data-theme="dark"] .nav.stuck {
 /* Branch rows (right column) */
 .nav-loc-row--branch { font-weight: 400; color: var(--text-2); justify-content: flex-start; }
 
-/* ── Nav end (right side) ── */
+/* ── Nav item positioning ── */
 .nav-item { position: relative; }
-.nav-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
-.btn-toggle {
-  width: 40px; height: 40px; padding: 0;
+/* ── Unified right-side control group ── */
+.nav-controls {
+  display: flex; align-items: center;
+  margin-left: auto; gap: 0; flex-shrink: 0;
+  background: var(--bg);
+  border: 1.2px solid var(--border-md);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+html[data-theme="dark"] .nav-controls {
+  background: rgba(255,255,255,.04);
+  border-color: rgba(255,255,255,.1);
+  box-shadow: 0 2px 12px rgba(0,0,0,.28);
+}
+
+/* WhatsApp */
+.nav-wa-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 13px;
+  font-size: 13px; font-weight: 700; line-height: 1;
+  font-family: var(--font-body);
+  color: #01956a; background: transparent;
+  border: none; border-radius: 8px;
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background .15s ease;
+}
+.nav-wa-btn:hover { background: rgba(1,149,106,.1); }
+html[data-theme="dark"] .nav-wa-btn { color: #34d399; }
+html[data-theme="dark"] .nav-wa-btn:hover { background: rgba(52,211,153,.12); }
+
+/* Separator */
+.nav-ctrl-divider {
+  width: 1px; height: 22px; flex-shrink: 0; margin: 0 2px;
+  background: var(--border-md);
+}
+html[data-theme="dark"] .nav-ctrl-divider { background: rgba(255,255,255,.12); }
+
+/* Theme toggle */
+.nav-theme-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 12px; font-weight: 700; color: var(--text-2);
-  border: 1.2px solid var(--border-md); background: var(--bg);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  transition: transform .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, background .15s ease;
+  width: 34px; height: 34px; padding: 0;
+  border: none; border-radius: 8px;
+  background: transparent; color: var(--text-2); cursor: pointer;
+  transition: background .15s ease, color .15s ease;
 }
-.btn-toggle:hover {
-  color: var(--text); border-color: var(--border-hi);
-  transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+.nav-theme-btn:hover { background: var(--bg-2); color: var(--text); }
+
+/* ── Sign In / Sign Up buttons ── */
+.nav-auth-btn {
+  display: inline-flex; align-items: center;
+  padding: 7px 14px;
+  font-size: 13px; font-weight: 700; line-height: 1;
+  font-family: var(--font-body);
+  border-radius: 8px; white-space: nowrap; text-decoration: none;
+  transition: all .18s var(--ease);
 }
-.btn-toggle:active { transform: translateY(0); }
-html[data-theme="dark"] .btn-toggle {
-  background: rgba(255,255,255,0.05);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+
+/* Sign In — outlined */
+.nav-auth-btn--in {
+  color: #0a55c5;
+  border: 1.5px solid transparent;
+  background: transparent;
+  margin-left: 2px;
 }
+.nav-auth-btn--in:hover {
+  background: rgba(10,85,197,.07);
+  border-color: rgba(10,85,197,.25);
+}
+html[data-theme="dark"] .nav-auth-btn--in { color: #5b9aff; }
+html[data-theme="dark"] .nav-auth-btn--in:hover { background: rgba(91,154,255,.1); border-color: rgba(91,154,255,.3); }
+
+/* Sign Up — filled */
+.nav-auth-btn--up {
+  color: #fff;
+  background: #0a55c5;
+  border: 1.5px solid #0a55c5;
+  box-shadow: 0 2px 8px rgba(10,85,197,.28);
+  margin-left: 2px;
+}
+.nav-auth-btn--up:hover {
+  background: #0946a8;
+  border-color: #0946a8;
+  box-shadow: 0 4px 14px rgba(10,85,197,.4);
+  transform: translateY(-1px);
+}
+.nav-auth-btn--up:active { transform: translateY(0); }
+
+/* ── Mobile auth links (hidden on desktop, inside hamburger) ── */
+.nav-auth-mobile { display: none; }
 
 /* ── Wave ── */
 .nav-wave {
@@ -245,13 +317,54 @@ html[data-theme="dark"] .btn-toggle {
   .nav-dd-grid { grid-template-columns: 1fr; }
   .nav-item--loc .nav-dd--locations { flex-direction: column; }
   .nav-loc-col--right {
-    margin-left: 0;
-    padding-left: 12px;
+    margin-left: 0; padding-left: 12px;
     border-left: none;
-    border-top: 1px solid var(--border);
-    padding-top: 4px;
+    border-top: 1px solid var(--border); padding-top: 4px;
   }
   .hamburger { display: flex; }
-  .nav-end { display: none; }
-  .btn-toggle { margin-left: auto; }
+
+  /* Collapse controls — keep only theme toggle */
+  .nav-controls {
+    background: none; border: none; box-shadow: none;
+    padding: 0; gap: 0; margin-left: auto;
+  }
+  .nav-wa-btn,
+  .nav-ctrl-divider,
+  .nav-auth-btn { display: none; }
+  .nav-theme-btn {
+    width: 38px; height: 38px;
+    border: 1.2px solid var(--border-md);
+    background: var(--bg);
+  }
+
+  /* Auth links at the bottom of the mobile menu */
+  .nav-auth-mobile {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%;
+    margin-top: 10px; padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .nav-auth-mobile-link {
+    flex: 1; text-align: center;
+    padding: 10px 0;
+    font-size: 14px; font-weight: 700;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: background .15s ease;
+  }
+  /* Sign In — outlined */
+  .nav-auth-mobile-link:first-child {
+    color: #0a55c5;
+    border: 1.5px solid #0a55c5;
+    background: transparent;
+  }
+  .nav-auth-mobile-link:first-child:hover { background: rgba(10,85,197,.06); }
+  html[data-theme="dark"] .nav-auth-mobile-link:first-child { color: #5b9aff; border-color: #5b9aff; }
+  /* Sign Up — filled */
+  .nav-auth-mobile-link--up {
+    color: #fff !important;
+    background: #0a55c5 !important;
+    border: 1.5px solid #0a55c5 !important;
+  }
+  .nav-auth-mobile-link--up:hover { background: #0946a8 !important; }
 }
