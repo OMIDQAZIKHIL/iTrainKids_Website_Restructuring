@@ -1,20 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, User, Phone, ArrowLeft, CheckCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, User, Phone, ArrowLeft, CheckCircle, Globe, MapPin } from 'lucide-react';
 import staffApi from '../utils/staffApi';
 import '../../admin/admin.css';
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]).{8,}$/;
 
 export default function StaffRegisterPage() {
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({
+    firstName: '', lastName: '', email: '', phone: '',
+    password: '', confirmPassword: '',
+    countryId: '', branchId: '',
+  });
   const [showPwd,  setShowPwd]  = useState(false);
   const [showCPwd, setShowCPwd] = useState(false);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
   const [success,  setSuccess]  = useState(false);
 
-  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+  const [countries, setCountries] = useState([]);
+  const [branches,  setBranches]  = useState([]);
+
+  useEffect(() => {
+    fetch('http://localhost:5000/api/branches')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          setCountries(data.countries || []);
+          setBranches(data.branches || []);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const set = (k) => (e) => {
+    const val = e.target.value;
+    setForm(f => {
+      const next = { ...f, [k]: val };
+      if (k === 'countryId') next.branchId = '';
+      return next;
+    });
+  };
+
+  const filteredBranches = branches.filter(
+    b => b.country_id === parseInt(form.countryId)
+  );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -22,6 +52,14 @@ export default function StaffRegisterPage() {
 
     if (!form.firstName.trim() || !form.lastName.trim() || !form.email || !form.password) {
       setError('Please fill in all required fields.');
+      return;
+    }
+    if (!form.countryId) {
+      setError('Please select a country.');
+      return;
+    }
+    if (!form.branchId) {
+      setError('Please select a branch.');
       return;
     }
     if (!PASSWORD_REGEX.test(form.password)) {
@@ -36,11 +74,13 @@ export default function StaffRegisterPage() {
     setLoading(true);
     try {
       await staffApi.post('/auth/register', {
-        firstName: form.firstName.trim(),
-        lastName:  form.lastName.trim(),
-        email:     form.email.trim(),
-        phone:     form.phone.trim() || undefined,
-        password:  form.password,
+        firstName:  form.firstName.trim(),
+        lastName:   form.lastName.trim(),
+        email:      form.email.trim(),
+        phone:      form.phone.trim() || undefined,
+        password:   form.password,
+        countryId:  parseInt(form.countryId),
+        branchId:   parseInt(form.branchId),
       });
       setSuccess(true);
     } catch (err) {
@@ -155,6 +195,46 @@ export default function StaffRegisterPage() {
               <div className="auth-input-group">
                 <span className="auth-input-icon"><Phone size={16} /></span>
                 <input type="tel" className="auth-input" placeholder="+1 234 567 8900" value={form.phone} onChange={set('phone')} disabled={loading} />
+              </div>
+            </div>
+
+            <div className="auth-field">
+              <label className="auth-label">Country *</label>
+              <div className="auth-input-group">
+                <span className="auth-input-icon"><Globe size={16} /></span>
+                <select
+                  className="auth-input"
+                  value={form.countryId}
+                  onChange={set('countryId')}
+                  required
+                  disabled={loading}
+                  style={{ paddingLeft: 40, appearance: 'none', cursor: 'pointer' }}
+                >
+                  <option value="">Select country…</option>
+                  {countries.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="auth-field">
+              <label className="auth-label">Branch *</label>
+              <div className="auth-input-group">
+                <span className="auth-input-icon"><MapPin size={16} /></span>
+                <select
+                  className="auth-input"
+                  value={form.branchId}
+                  onChange={set('branchId')}
+                  required
+                  disabled={loading || !form.countryId}
+                  style={{ paddingLeft: 40, appearance: 'none', cursor: form.countryId ? 'pointer' : 'not-allowed', opacity: form.countryId ? 1 : 0.6 }}
+                >
+                  <option value="">{form.countryId ? 'Select branch…' : 'Select a country first'}</option>
+                  {filteredBranches.map(b => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
               </div>
             </div>
 

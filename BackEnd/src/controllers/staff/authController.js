@@ -20,8 +20,12 @@ const register = async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(422).json({ success: false, errors: errors.array() });
 
-  const { firstName, lastName, email, phone, password } = req.body;
+  const { firstName, lastName, email, phone, password, countryId, branchId } = req.body;
   const lc = email.toLowerCase().trim();
+
+  if (!countryId || !branchId) {
+    return res.status(422).json({ success: false, message: 'Country and branch are required.' });
+  }
 
   if (!PASSWORD_REGEX.test(password)) {
     return res.status(422).json({ success: false, message: 'Password must be 8+ characters with uppercase, lowercase, number and special character.' });
@@ -30,6 +34,24 @@ const register = async (req, res) => {
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
+
+    // Validate country
+    const [[country]] = await conn.execute(
+      `SELECT id FROM countries WHERE id = ? AND is_active = 1`, [countryId]
+    );
+    if (!country) {
+      await conn.rollback(); conn.release();
+      return res.status(422).json({ success: false, message: 'Invalid or inactive country selected.' });
+    }
+
+    // Validate branch belongs to that country
+    const [[branch]] = await conn.execute(
+      `SELECT id FROM branches WHERE id = ? AND country_id = ? AND is_active = 1`, [branchId, countryId]
+    );
+    if (!branch) {
+      await conn.rollback(); conn.release();
+      return res.status(422).json({ success: false, message: 'Invalid branch for the selected country.' });
+    }
 
     const [[existing]] = await conn.execute(
       `SELECT id FROM users WHERE email = ? AND deleted_at IS NULL`, [lc]
@@ -44,9 +66,9 @@ const register = async (req, res) => {
     const hash = await bcrypt.hash(password, 12);
 
     await conn.execute(
-      `INSERT INTO users (id, email, password_hash, first_name, last_name, phone, status)
-       VALUES (?,?,?,?,?,?,?)`,
-      [id, lc, hash, firstName.trim(), lastName.trim(), phone?.trim() || null, 'active']
+      `INSERT INTO users (id, email, password_hash, first_name, last_name, phone, country_id, branch_id, status)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      [id, lc, hash, firstName.trim(), lastName.trim(), phone?.trim() || null, countryId, branchId, 'active']
     );
 
     const [[adminRole]] = await conn.execute(`SELECT id FROM roles WHERE name = 'admin'`);

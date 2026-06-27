@@ -434,6 +434,60 @@ async function init() {
       INDEX idx_user_read (user_id, is_read, created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
+  // ── M09d: Countries & Branches ────────────────────────────────
+  await q(`
+    CREATE TABLE IF NOT EXISTS countries (
+      id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      name       VARCHAR(100) NOT NULL,
+      code       VARCHAR(10)  NOT NULL UNIQUE,
+      is_active  TINYINT(1)   DEFAULT 1,
+      sort_order SMALLINT     DEFAULT 0,
+      created_at DATETIME     DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  await q(`
+    CREATE TABLE IF NOT EXISTS branches (
+      id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      country_id INT UNSIGNED NOT NULL,
+      name       VARCHAR(150) NOT NULL,
+      is_active  TINYINT(1)   DEFAULT 1,
+      sort_order SMALLINT     DEFAULT 0,
+      created_at DATETIME     DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (country_id) REFERENCES countries(id) ON DELETE RESTRICT,
+      INDEX idx_country (country_id, is_active)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+  // Patch users table with country_id and branch_id
+  await db.query(`ALTER TABLE users ADD COLUMN country_id INT UNSIGNED NULL AFTER phone`).catch(() => {});
+  await db.query(`ALTER TABLE users ADD COLUMN branch_id  INT UNSIGNED NULL AFTER country_id`).catch(() => {});
+
+  // Upsert countries — ON DUPLICATE KEY so data stays current when seeds change
+  await db.query(
+    `INSERT INTO countries (id, name, code, sort_order) VALUES ?
+     ON DUPLICATE KEY UPDATE name=VALUES(name), code=VALUES(code), sort_order=VALUES(sort_order), is_active=1`,
+    [[
+      [1, 'Malaysia',  'MY', 1],
+      [2, 'Vietnam',   'VN', 2],
+      [3, 'Cambodia',  'KH', 3],
+      [4, 'Bhutan',    'BT', 4],
+      [5, 'Mongolia',  'MN', 5],
+    ]]
+  );
+
+  // Remove branches that belong to countries other than Malaysia (only MY has branches)
+  await db.query(`DELETE FROM branches WHERE country_id != 1`).catch(() => {});
+
+  // Upsert Malaysia branches
+  await db.query(
+    `INSERT INTO branches (id, country_id, name, sort_order) VALUES ?
+     ON DUPLICATE KEY UPDATE name=VALUES(name), sort_order=VALUES(sort_order), is_active=1`,
+    [[
+      [1, 1, 'iTrain',      1],
+      [2, 1, 'Bukit Jalil', 2],
+      [3, 1, 'Kepong',      3],
+    ]]
+  );
+
   // ── M10: Analytics & Audit ─────────────────────────────────────
   await q(`
     CREATE TABLE IF NOT EXISTS page_views (

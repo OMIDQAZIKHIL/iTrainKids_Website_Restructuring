@@ -21,6 +21,7 @@ import FranchisesPage            from './pages/FranchisesPage';
 import AdminCareersPage          from './pages/CareersPage';
 import AdminUsersPage            from './pages/AdminUsersPage';
 import ContentApprovalsPage      from './pages/ContentApprovalsPage';
+import BranchManagementPage      from './pages/BranchManagementPage';
 import './admin.css';
 
 /* ── PermissionRoute: super admins pass all checks ─────────────── */
@@ -141,6 +142,9 @@ function AdminLayout() {
             } />
             <Route path="content-approvals" element={
               <RequireSuperAdmin><ContentApprovalsPage /></RequireSuperAdmin>
+            } />
+            <Route path="branch-management" element={
+              <RequireSuperAdmin><BranchManagementPage /></RequireSuperAdmin>
             } />
             <Route path="*" element={<Navigate to="dashboard" replace />} />
           </Routes>

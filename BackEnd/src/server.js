@@ -10,6 +10,8 @@ const rateLimit   = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
 const path        = require('path');
 
+const branchesPublicRoutes  = require('./routes/branches');
+const adminBranchMgmtRoutes = require('./routes/admin/branchManagement');
 const contactRoutes      = require('./routes/contact');
 const coursesRoutes      = require('./routes/courses');
 const newsletterRoutes   = require('./routes/newsletter');
@@ -78,6 +80,7 @@ const careerLimiter = rateLimit({
 });
 
 // ── Public routes ──────────────────────────────────────────────
+app.use('/api/branches',   branchesPublicRoutes);
 app.use('/api/contact',    contactLimiter,  contactRoutes);
 app.use('/api/courses',    coursesRoutes);
 app.use('/api/newsletter', newsletterRoutes);
@@ -95,7 +98,8 @@ app.use('/api/admin/contacts',  adminContactsRoutes);
 app.use('/api/admin/franchise', adminFranchiseRoutes);
 app.use('/api/admin/careers',     adminCareersRoutes);
 app.use('/api/admin/admin-users',   adminUsersRoutes);
-app.use('/api/admin/approvals',     adminApprovalsRoutes);
+app.use('/api/admin/approvals',       adminApprovalsRoutes);
+app.use('/api/admin/branch-management', adminBranchMgmtRoutes);
 
 // ── Staff Admin Portal routes ──────────────────────────────────
 app.use('/api/staff/auth',      staffAuthRoutes);

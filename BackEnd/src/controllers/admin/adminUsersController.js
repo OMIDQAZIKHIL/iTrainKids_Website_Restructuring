@@ -37,13 +37,17 @@ async function getAdminUser(id) {
             aa.approval_status, aa.created_by, aa.approved_by, aa.approved_at,
             aa.rejection_reason, aa.notes,
             cb.first_name AS cb_first, cb.last_name AS cb_last,
-            ab.first_name AS ab_first, ab.last_name AS ab_last
+            ab.first_name AS ab_first, ab.last_name AS ab_last,
+            c.name AS country_name, c.code AS country_code,
+            b.name AS branch_name
      FROM users u
      LEFT JOIN user_roles ur      ON ur.user_id = u.id
      LEFT JOIN roles r            ON r.id = ur.role_id
      LEFT JOIN admin_accounts aa  ON aa.user_id = u.id
      LEFT JOIN users cb           ON cb.id = aa.created_by
      LEFT JOIN users ab           ON ab.id = aa.approved_by
+     LEFT JOIN countries c        ON c.id = u.country_id
+     LEFT JOIN branches  b        ON b.id = u.branch_id
      WHERE u.id = ? AND u.deleted_at IS NULL AND r.name = 'admin'`,
     [id]
   );
@@ -61,7 +65,7 @@ async function getPermissions(userId) {
 /* ── LIST ────────────────────────────────────────────────────── */
 exports.list = async (req, res) => {
   try {
-    const { status, search, page = 1, limit = 20 } = req.query;
+    const { status, search, country, branch, page = 1, limit = 20 } = req.query;
     const lim = Math.max(1, parseInt(limit) || 20);
     const off = Math.max(0, parseInt(page) - 1) * lim;
 
@@ -74,6 +78,8 @@ exports.list = async (req, res) => {
       const q = `%${search}%`;
       params.push(q, q, q);
     }
+    if (country) { where.push('u.country_id = ?'); params.push(country); }
+    if (branch)  { where.push('u.branch_id = ?');  params.push(branch); }
 
     const whereClause = `WHERE ${where.join(' AND ')}`;
 
@@ -92,12 +98,16 @@ exports.list = async (req, res) => {
               u.last_login_at, u.created_at,
               aa.approval_status, aa.created_at AS account_created_at,
               cb.first_name AS cb_first, cb.last_name AS cb_last,
+              c.name AS country_name, c.code AS country_code,
+              b.name AS branch_name,
               (SELECT COUNT(*) FROM admin_permissions ap WHERE ap.user_id = u.id) AS permission_count
        FROM users u
        LEFT JOIN user_roles ur      ON ur.user_id = u.id
        LEFT JOIN roles r            ON r.id = ur.role_id
        LEFT JOIN admin_accounts aa  ON aa.user_id = u.id
        LEFT JOIN users cb           ON cb.id = aa.created_by
+       LEFT JOIN countries c        ON c.id = u.country_id
+       LEFT JOIN branches  b        ON b.id = u.branch_id
        ${whereClause}
        ORDER BY aa.created_at DESC
        LIMIT ${lim} OFFSET ${off}`,
@@ -117,6 +127,13 @@ exports.list = async (req, res) => {
     const counts = { all: total };
     countRows.forEach(r => { counts[r.s] = r.n; });
 
+    const [countryList] = await db.execute(
+      `SELECT id, name, code FROM countries WHERE is_active = 1 ORDER BY sort_order, name`
+    );
+    const [branchList] = await db.execute(
+      `SELECT id, country_id, name FROM branches WHERE is_active = 1 ORDER BY country_id, sort_order, name`
+    );
+
     res.json({
       success: true,
       data: rows,
@@ -125,6 +142,8 @@ exports.list = async (req, res) => {
       pages: Math.ceil(total / lim) || 1,
       counts,
       allPermissions: ALL_PERMISSIONS,
+      countryList,
+      branchList,
     });
   } catch (e) {
     console.error('adminUsers.list:', e.message);

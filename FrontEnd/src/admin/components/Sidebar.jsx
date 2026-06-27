@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, GraduationCap, BookOpen, Calendar, Mail,
   Building2, Newspaper, MapPin, Settings,
-  ChevronLeft, ChevronRight, Image, Briefcase, ShieldCheck, ClipboardCheck,
+  ChevronLeft, ChevronRight, Image, Briefcase, ShieldCheck, ClipboardCheck, GitBranch,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../hooks/usePermission';
@@ -43,9 +43,10 @@ const GROUPS = [
   {
     label: 'System',
     items: [
-      { to: '/admin/admin-users',        icon: ShieldCheck,    label: 'Admin Users',       superOnly: true },
-      { to: '/admin/content-approvals',  icon: ClipboardCheck, label: 'Content Approvals', superOnly: true, badge: 'approvals' },
-      { to: '/admin/settings',           icon: Settings,       label: 'Settings',          soon: true },
+      { to: '/admin/admin-users',        icon: ShieldCheck,    label: 'Admin Users',        superOnly: true },
+      { to: '/admin/content-approvals',  icon: ClipboardCheck, label: 'Content Approvals',  superOnly: true, badge: 'approvals' },
+      { to: '/admin/branch-management',  icon: GitBranch,      label: 'Branch Management',  superOnly: true },
+      { to: '/admin/settings',           icon: Settings,       label: 'Settings',           soon: true },
     ],
   },
 ];

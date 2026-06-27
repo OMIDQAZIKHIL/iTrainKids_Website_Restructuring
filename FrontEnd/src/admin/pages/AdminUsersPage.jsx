@@ -3,7 +3,7 @@ import {
   Users, Clock, CheckCircle, AlertCircle, Search, RefreshCw,
   ShieldCheck, ShieldOff, UserCheck, UserX, UserMinus, Key,
   ChevronLeft, ChevronRight, Eye, EyeOff, X, Trash2, Lock,
-  Mail, Phone, Calendar, User,
+  Mail, Phone, Calendar, User, Globe, MapPin,
 } from 'lucide-react';
 import adminApi from '../utils/adminApi';
 
@@ -114,15 +114,19 @@ function fmtDateTime(d) { if (!d) return '—'; return new Date(d).toLocaleStrin
 
 /* ── Main Component ──────────────────────────────────────────── */
 export default function AdminUsersPage() {
-  const [admins,     setAdmins]     = useState([]);
-  const [counts,     setCounts]     = useState({ all: 0 });
-  const [total,      setTotal]      = useState(0);
-  const [page,       setPage]       = useState(1);
-  const [pages,      setPages]      = useState(1);
-  const [filter,     setFilter]     = useState('all');
-  const [search,     setSearch]     = useState('');
-  const [loading,    setLoading]    = useState(false);
-  const [error,      setError]      = useState('');
+  const [admins,      setAdmins]      = useState([]);
+  const [counts,      setCounts]      = useState({ all: 0 });
+  const [total,       setTotal]       = useState(0);
+  const [page,        setPage]        = useState(1);
+  const [pages,       setPages]       = useState(1);
+  const [filter,      setFilter]      = useState('all');
+  const [search,      setSearch]      = useState('');
+  const [loading,     setLoading]     = useState(false);
+  const [error,       setError]       = useState('');
+  const [countryFilter, setCountryFilter] = useState('');
+  const [branchFilter,  setBranchFilter]  = useState('');
+  const [countryList,   setCountryList]   = useState([]);
+  const [branchList,    setBranchList]    = useState([]);
 
   const [selected,      setSelected]      = useState(null);
   const [selectedPerms, setSelectedPerms] = useState([]);
@@ -146,27 +150,41 @@ export default function AdminUsersPage() {
 
   const searchTimer = useRef(null);
 
-  const load = useCallback(async (p = page, f = filter, s = search) => {
+  const load = useCallback(async (p = page, f = filter, s = search, c = countryFilter, b = branchFilter) => {
     setLoading(true); setError('');
     try {
-      const res = await adminApi.get('/admin-users', { params: { page: p, limit: 15, status: f, search: s } });
+      const params = { page: p, limit: 15, status: f, search: s };
+      if (c) params.country = c;
+      if (b) params.branch  = b;
+      const res = await adminApi.get('/admin-users', { params });
       setAdmins(res.data || []);
       setTotal(res.total || 0);
       setPages(res.pages || 1);
       setCounts(res.counts || { all: 0 });
+      if (res.countryList) setCountryList(res.countryList);
+      if (res.branchList)  setBranchList(res.branchList);
     } catch (e) {
       setError(e?.message || 'Failed to load admin accounts.');
     } finally { setLoading(false); }
-  }, [page, filter, search]);
+  }, [page, filter, search, countryFilter, branchFilter]);
 
-  useEffect(() => { load(page, filter, search); }, [page, filter]); // eslint-disable-line
+  useEffect(() => { load(page, filter, search, countryFilter, branchFilter); }, [page, filter]); // eslint-disable-line
 
   const handleSearch = (v) => {
     setSearch(v);
     clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => { setPage(1); load(1, filter, v); }, 400);
+    searchTimer.current = setTimeout(() => { setPage(1); load(1, filter, v, countryFilter, branchFilter); }, 400);
   };
-  const handleFilter = (f) => { setFilter(f); setPage(1); load(1, f, search); };
+  const handleFilter = (f) => { setFilter(f); setPage(1); load(1, f, search, countryFilter, branchFilter); };
+
+  const handleCountryFilter = (c) => {
+    setCountryFilter(c); setBranchFilter(''); setPage(1);
+    load(1, filter, search, c, '');
+  };
+  const handleBranchFilter = (b) => {
+    setBranchFilter(b); setPage(1);
+    load(1, filter, search, countryFilter, b);
+  };
 
   const openPanel = async (row) => {
     setSelected(row); setSelectedPerms([]);
@@ -359,6 +377,34 @@ export default function AdminUsersPage() {
           ))}
         </div>
         <div className="ct-filters-right">
+          {countryList.length > 0 && (
+            <select
+              value={countryFilter}
+              onChange={e => handleCountryFilter(e.target.value)}
+              style={{
+                padding: '7px 10px', borderRadius: 7, border: '1px solid #e2e8f0',
+                fontSize: 13, color: '#374151', background: '#fff', cursor: 'pointer',
+              }}
+            >
+              <option value="">All Countries</option>
+              {countryList.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+          {countryFilter && branchList.filter(b => b.country_id === parseInt(countryFilter)).length > 0 && (
+            <select
+              value={branchFilter}
+              onChange={e => handleBranchFilter(e.target.value)}
+              style={{
+                padding: '7px 10px', borderRadius: 7, border: '1px solid #e2e8f0',
+                fontSize: 13, color: '#374151', background: '#fff', cursor: 'pointer',
+              }}
+            >
+              <option value="">All Branches</option>
+              {branchList
+                .filter(b => b.country_id === parseInt(countryFilter))
+                .map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          )}
           <div className="cms-search-wrap">
             <Search size={15} />
             <input
@@ -368,7 +414,7 @@ export default function AdminUsersPage() {
               onChange={e => handleSearch(e.target.value)}
             />
           </div>
-          <button className="cms-refresh-btn" onClick={() => load(page, filter, search)} disabled={loading}>
+          <button className="cms-refresh-btn" onClick={() => load(page, filter, search, countryFilter, branchFilter)} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'spin' : ''} />
           </button>
         </div>
@@ -384,6 +430,7 @@ export default function AdminUsersPage() {
                 <tr>
                   <th>Admin</th>
                   <th>Status</th>
+                  <th>Country / Branch</th>
                   <th>Permissions</th>
                   <th>Created</th>
                   <th>Last Login</th>
@@ -393,7 +440,7 @@ export default function AdminUsersPage() {
               <tbody>
                 {admins.length === 0 && (
                   <tr>
-                    <td colSpan={6}>
+                    <td colSpan={7}>
                       <div className="cms-empty"><Users size={32} /><p>No admin accounts found</p></div>
                     </td>
                   </tr>
@@ -410,6 +457,14 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td><StatusBadge status={a.approval_status} /></td>
+                    <td>
+                      {a.country_name ? (
+                        <span style={{ fontSize: 12, color: '#374151' }}>
+                          <span style={{ fontWeight: 600 }}>{a.country_name}</span>
+                          {a.branch_name && <span style={{ color: '#6b7280' }}> — {a.branch_name}</span>}
+                        </span>
+                      ) : <span style={{ color: '#9ca3af', fontSize: 12 }}>—</span>}
+                    </td>
                     <td>
                       <span style={{
                         display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -510,6 +565,14 @@ export default function AdminUsersPage() {
                     <div className="ct-info-item">
                       <span className="ct-info-label"><Phone size={12} style={{ display: 'inline', marginRight: 4 }} />Phone</span>
                       <span className="ct-info-value">{selected.phone || '—'}</span>
+                    </div>
+                    <div className="ct-info-item">
+                      <span className="ct-info-label"><Globe size={12} style={{ display: 'inline', marginRight: 4 }} />Country</span>
+                      <span className="ct-info-value">{selected.country_name || '—'}</span>
+                    </div>
+                    <div className="ct-info-item">
+                      <span className="ct-info-label"><MapPin size={12} style={{ display: 'inline', marginRight: 4 }} />Branch</span>
+                      <span className="ct-info-value">{selected.branch_name || '—'}</span>
                     </div>
                     <div className="ct-info-item">
                       <span className="ct-info-label"><User size={12} style={{ display: 'inline', marginRight: 4 }} />Created By</span>

@@ -16,6 +16,8 @@ router.post('/register', authLimiter, [
   body('email').isEmail().normalizeEmail().withMessage('Valid email is required.'),
   body('phone').optional().trim(),
   body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters.'),
+  body('countryId').notEmpty().isInt({ min: 1 }).withMessage('Country is required.'),
+  body('branchId').notEmpty().isInt({ min: 1 }).withMessage('Branch is required.'),
 ], ctrl.register);
 
 router.post('/login', authLimiter, [
